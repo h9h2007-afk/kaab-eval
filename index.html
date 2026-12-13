@@ -6,9 +6,10 @@
     <title>منصة تقييم الأداء الوظيفي للمعلمين — مدرسة كعب بن عمرو الثانوية</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
@@ -99,6 +100,7 @@
         /* إصلاح خلل إزاحة النصوص العربية للأسفل بين Tailwind و html2canvas عند التصدير إلى PDF */
         html.pdf-export-capturing img {
             display: inline !important;
+            vertical-align: baseline !important;
         }
         html.pdf-export-capturing .evidence-photo-box img,
         html.pdf-export-capturing .sign-img-wrap img,
@@ -3408,7 +3410,7 @@ window.onload = function() {
                 .replace(/[\\/:*?"<>|]+/g, '-')
                 .replace(/\s+/g, '-');
 
-            if (!window.html2canvas || !window.jspdf || !stage) {
+            if ((!window.htmlToImage && !window.html2canvas) || !window.jspdf || !stage) {
                 showToast('جارٍ فتح نافذة الطباعة لحفظ التقرير بصيغة PDF...');
                 const fallbackHTML = buildPrintableA4HTML(cleanPaperHTML, fileBaseName);
                 executeMultiLayerPrint(fallbackHTML);
@@ -3424,8 +3426,7 @@ window.onload = function() {
                 if (document.fonts && document.fonts.ready) {
                     await document.fonts.ready;
                 }
-                // تفعيل قاعدة إصلاح خط الأساس قبل الالتقاط لمنع نزول النص على الخطوط
-                document.documentElement.classList.add('pdf-export-capturing');
+
                 stage.setAttribute('dir', 'rtl');
                 stage.setAttribute('lang', 'ar');
                 stage.innerHTML = cleanPaperHTML;
@@ -3433,50 +3434,111 @@ window.onload = function() {
                 stage.style.zIndex = '110';
 
                 const paperEl = stage.querySelector('.a4-paper') || stage.firstElementChild;
-                await new Promise(resolve => setTimeout(resolve, 340));
+                if (paperEl) {
+                    paperEl.setAttribute('dir', 'rtl');
+                    paperEl.setAttribute('lang', 'ar');
+                    paperEl.style.direction = 'rtl';
+                    paperEl.style.fontFamily = "'Cairo', 'Tajawal', sans-serif";
+                    paperEl.style.width = '820px';
+                    paperEl.style.maxWidth = '820px';
+                    paperEl.style.backgroundColor = '#ffffff';
+                    paperEl.style.margin = '0';
+                    paperEl.style.boxSizing = 'border-box';
+                }
 
-                const canvas = await window.html2canvas(paperEl, {
-                    scale: 2,
-                    useCORS: true,
-                    allowTaint: false,
-                    backgroundColor: '#ffffff',
-                    logging: false,
-                    scrollX: 0,
-                    scrollY: 0,
-                    windowWidth: 820,
-                    onclone: (clonedDoc) => {
-                        clonedDoc.documentElement.setAttribute('dir', 'rtl');
-                        clonedDoc.documentElement.setAttribute('lang', 'ar');
-                        clonedDoc.documentElement.classList.add('pdf-export-capturing');
-                        clonedDoc.body.style.direction = 'rtl';
-
-                        // حقن قاعدة تثبيت خط الأساس لـ Tailwind + html2canvas داخل النسخة المستنسخة
-                        const fixStyle = clonedDoc.createElement('style');
-                        fixStyle.textContent = `
-                            img { display: inline !important; }
-                            .evidence-photo-box img, .sign-img-wrap img, .a4-header-center img { display: block !important; }
-                            .a4-paper, .a4-paper * {
-                                letter-spacing: normal !important;
-                                word-spacing: normal !important;
-                            }
-                            .a4-title-banner { padding: 7px 12px 10px 12px !important; line-height: 1.6 !important; }
-                            .sec-title { padding: 5px 10px 7px 10px !important; line-height: 1.6 !important; }
-                            .field-box { padding: 5px 9px 8px 9px !important; }
-                            .field-val { line-height: 1.65 !important; }
-                            .form-table th, .form-table td { padding: 6px 7px 9px 7px !important; line-height: 1.6 !important; vertical-align: middle !important; }
-                            .check-chip { padding: 4px 10px 6px 10px !important; line-height: 1.5 !important; }
-                            .evidence-caption { padding: 3px 4px 5px 4px !important; line-height: 1.6 !important; }
-                            .sign-line { padding-top: 6px !important; }
-                        `;
-                        clonedDoc.head.appendChild(fixStyle);
-
-                        const clonedPaper = clonedDoc.querySelector('.a4-paper');
-                        if (clonedPaper) {
-                            clonedPaper.style.direction = 'rtl';
-                            clonedPaper.style.letterSpacing = 'normal';
-                        }
+                // انتظار اكتمال فك تشفير جميع الصور (الشواهد والتوقيع والشعار) قبل الالتقاط
+                const imgs = Array.from(stage.querySelectorAll('img'));
+                await Promise.all(imgs.map(img => {
+                    if (img.complete && img.naturalWidth > 0) {
+                        return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
                     }
-                });
+                    return new Promise(res => {
+                        img.onload = res;
+                        img.onerror = res;
+                        setTimeout(res, 1500);
+                    });
+                }));
+                await new Promise(resolve => setTimeout(resolve, 180));
+
+                let canvas = null;
+
+                // 1) المحرك الأساسي: html-to-image (التصوير الأصلي للمتصفح — مطابق 100% للمعاينة بدون أي نزول للخط)
+                if (window.htmlToImage && typeof window.htmlToImage.toCanvas === 'function' && paperEl) {
+                    try {
+                        const htiOpts = {
+                            pixelRatio: 2,
+                            backgroundColor: '#ffffff',
+                            width: 820,
+                            height: paperEl.scrollHeight,
+                            cacheBust: false,
+                            style: {
+                                direction: 'rtl',
+                                margin: '0',
+                                boxShadow: 'none',
+                                border: 'none',
+                                borderRadius: '0'
+                            }
+                        };
+                        // تهيئة سريعة لمتصفح Safari لضمان تضمين الخطوط العربية
+                        const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+                        if (isSafari) {
+                            await window.htmlToImage.toCanvas(paperEl, htiOpts);
+                        }
+                        const nativeCanvas = await window.htmlToImage.toCanvas(paperEl, htiOpts);
+                        if (nativeCanvas && nativeCanvas.width > 100 && nativeCanvas.height > 100) {
+                            canvas = nativeCanvas;
+                        }
+                    } catch (htiErr) {
+                        canvas = null;
+                    }
+                }
+
+                // 2) المحرك الاحتياطي: html2canvas مع الإصلاح الكامل لقاعدة Tailwind Preflight
+                if (!canvas && window.html2canvas && paperEl) {
+                    document.documentElement.classList.add('pdf-export-capturing');
+                    await new Promise(resolve => setTimeout(resolve, 120));
+
+                    canvas = await window.html2canvas(paperEl, {
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: false,
+                        backgroundColor: '#ffffff',
+                        logging: false,
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: 820,
+                        onclone: (clonedDoc) => {
+                            clonedDoc.documentElement.setAttribute('dir', 'rtl');
+                            clonedDoc.documentElement.setAttribute('lang', 'ar');
+                            clonedDoc.documentElement.classList.add('pdf-export-capturing');
+                            clonedDoc.body.style.direction = 'rtl';
+
+                            // إصلاح قاعدة Tailwind (display: block + vertical-align: middle) التي كانت تدفع النص للأسفل
+                            const fixStyle = clonedDoc.createElement('style');
+                            fixStyle.textContent = `
+                                img { display: inline !important; vertical-align: baseline !important; }
+                                .evidence-photo-box img, .sign-img-wrap img, .a4-header-center img { display: block !important; }
+                                .a4-paper, .a4-paper * {
+                                    letter-spacing: normal !important;
+                                    word-spacing: normal !important;
+                                }
+                                .a4-title-banner { padding: 7px 12px 10px 12px !important; line-height: 1.6 !important; }
+                                .sec-title { padding: 5px 10px 7px 10px !important; line-height: 1.6 !important; }
+                                .field-box { padding: 5px 9px 8px 9px !important; }
+                                .field-val { line-height: 1.65 !important; }
+                                .form-table th, .form-table td { padding: 6px 7px 9px 7px !important; line-height: 1.6 !important; vertical-align: middle !important; }
+                                .check-chip { padding: 4px 10px 6px 10px !important; line-height: 1.5 !important; }
+                                .evidence-caption { padding: 3px 4px 5px 4px !important; line-height: 1.6 !important; }
+                                .sign-line { padding-top: 6px !important; }
+                            `;
+                            clonedDoc.head.appendChild(fixStyle);
+                        }
+                    });
+                }
+
+                if (!canvas) {
+                    throw new Error('Canvas generation failed');
+                }
 
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -3502,7 +3564,7 @@ window.onload = function() {
                         sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
                         sCtx.drawImage(canvas, 0, renderedY, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
 
-                        const sliceImg = sliceCanvas.toDataURL('image/jpeg', 0.94);
+                        const sliceImg = sliceCanvas.toDataURL('image/jpeg', 0.95);
                         const sliceHmm = sliceH / pxPerMm;
                         if (pageIdx > 0) pdf.addPage();
                         pdf.addImage(sliceImg, 'JPEG', margin, margin, maxW, sliceHmm, undefined, 'FAST');
@@ -3512,7 +3574,7 @@ window.onload = function() {
                     pdf.save(`${safeName}.pdf`);
                     showToast(`تم تصدير «${safeName}.pdf» (${pageIdx} ${pageIdx > 1 ? 'صفحات' : 'صفحة'} A4) ✓`);
                 } else {
-                    const imgData = canvas.toDataURL('image/jpeg', 0.94);
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
                     let renderW = maxW;
                     let renderH = (canvas.height * renderW) / canvas.width;
                     if (renderH > maxH) {
