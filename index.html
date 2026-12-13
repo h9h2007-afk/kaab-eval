@@ -12,113 +12,122 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- مكتبة أيقونات Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- مكتبتا تصدير التقارير مباشرة بصيغة PDF عالية الدقة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Tajawal', 'Cairo', 'sans-serif'],
-                        display: ['Cairo', 'Tajawal', 'sans-serif']
-                    },
-                    colors: {
-                        emeraldMoe: {
-                            50: '#f0f8f7',
-                            100: '#d7eeeb',
-                            200: '#b0ddd7',
-                            600: '#2ea36b',
-                            700: '#268b8c',
-                            800: '#16536b',
-                            900: '#13465b',
-                            950: '#0c3140'
+        // إعدادات Tailwind CSS وفق الهوية البصرية الرسمية لوزارة التعليم السعودية
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Tajawal', 'Cairo', 'sans-serif'],
+                            display: ['Cairo', 'Tajawal', 'sans-serif']
                         },
-                        goldAccent: {
-                            50: '#f2faf6',
-                            100: '#dcf3e7',
-                            500: '#38a964',
-                            600: '#2ea36b',
-                            700: '#1e7f5c'
+                        colors: {
+                            emeraldMoe: {
+                                50: '#f0f8f7',
+                                100: '#d7eeeb',
+                                200: '#b0ddd7',
+                                300: '#7cc4bc',
+                                400: '#4aa69f',
+                                500: '#2ea36b',
+                                600: '#268b8c',
+                                700: '#1f7681',
+                                800: '#16536b',
+                                900: '#13465b',
+                                950: '#0b2c3b'
+                            },
+                            goldAccent: {
+                                50: '#fffbeb',
+                                100: '#fef3c7',
+                                500: '#f59e0b',
+                                600: '#d97706',
+                                700: '#b45309'
+                            }
                         }
                     }
                 }
-            }
-        };
+            };
+        }
     </script>
     <style>
+        /* التنسيقات العامة وتنسيقات الورقة الرسمية A4 */
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: 'Tajawal', 'Cairo', sans-serif;
-            background-color: #f4f8f9;
+            background-color: #f3f7f8;
             color: #0f172a;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(38, 139, 140, 0.07) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(56, 169, 100, 0.06) 0px, transparent 50%);
+            overflow-x: hidden;
         }
         h1, h2, h3, h4, .font-display {
             font-family: 'Cairo', 'Tajawal', sans-serif;
         }
-        /* بطاقات Bento Grid الزجاجية بهوية وزارة التعليم */
         .bento-card {
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(208, 226, 230, 0.95);
+            background: #ffffff;
+            border: 1px solid #d9e6e8;
             border-radius: 1.25rem;
-            box-shadow: 0 4px 18px -2px rgba(19, 70, 91, 0.05), 0 1px 3px rgba(19, 70, 91, 0.03);
-            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+            box-shadow: 0 4px 18px -6px rgba(19, 70, 91, 0.08);
+        }
+        .bento-card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         .bento-card-hover:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 16px 30px -8px rgba(19, 70, 91, 0.14), 0 4px 12px -2px rgba(46, 163, 107, 0.08);
-            border-color: #2ea36b;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px -10px rgba(19, 70, 91, 0.16);
+            border-color: #7cc4bc;
         }
-        /* شريط التمرير */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #eef4f6; }
-        ::-webkit-scrollbar-thumb { background: #b8cfd4; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #268b8c; }
 
-        /* تنسيقات الورقة الرسمية A4 للنموذج بهوية وزارة التعليم */
+        /* تنسيق ورقة التقارير الرسمية (A4) للمعاينة وتصدير PDF والطباعة */
         .a4-paper {
             background: #ffffff;
-            max-width: 850px;
+            max-width: 820px;
+            width: 100%;
             margin: 0 auto;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid #94a3b8;
             border-radius: 14px;
-            box-shadow: 0 16px 40px -8px rgba(15, 23, 42, 0.12);
             overflow: hidden;
-            color: #0f172a;
+            box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.16);
         }
         .a4-header {
             background: linear-gradient(135deg, #113e53 0%, #185a6e 60%, #207882 100%);
             color: #ffffff;
-            padding: 10px 18px 18px 18px;
+            padding: 12px 20px 20px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
             border-bottom: 3px solid #38a964;
         }
         .a4-header-white {
             background: #ffffff;
             color: #0f172a;
-            padding: 10px 18px 8px 18px;
+            padding: 12px 20px 10px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2.5px solid #268B8C;
-            margin-bottom: 6px;
+            gap: 12px;
+            border-bottom: 2.5px solid #268b8c;
+            margin-bottom: 8px;
         }
         .a4-title-pill {
             background: #13465b;
             color: #ffffff;
             border: 2px solid #38a964;
             border-radius: 10px;
-            padding: 4px 20px;
+            padding: 5px 22px;
+            font-family: 'Cairo', 'Tajawal', sans-serif;
             font-weight: 800;
             font-size: 14px;
             text-align: center;
-            margin: -14px auto 8px auto;
+            margin: -15px auto 10px auto;
             width: fit-content;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
             position: relative;
             z-index: 2;
+            box-shadow: 0 4px 10px rgba(19, 70, 91, 0.16);
         }
         .a4-title-plain {
             color: #13465b;
@@ -126,94 +135,95 @@
             font-weight: 900;
             font-size: 15px;
             text-align: center;
-            margin: 4px auto 8px auto;
+            margin: 4px auto 10px auto;
         }
-        .a4-content { padding: 0 16px 14px 16px; font-size: 11.5px; }
-        .a4-content > div[style*="margin-bottom"] { margin-bottom: 5px !important; }
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-        /* بطاقات المؤشرات الإحصائية والرسوم البيانية داخل ورقة A4 */
-        .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 6px 0; }
-        .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+        .a4-content {
+            padding: 0 18px 14px 18px;
+            font-size: 11.5px;
+        }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+        .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 7px 0; }
+        .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 7px 0; }
         .kpi-card {
             border: 1.5px solid #a7f3d0;
-            border-radius: 8px;
-            padding: 4px 4px;
+            border-radius: 9px;
+            padding: 5px 4px;
             text-align: center;
             background: #f8fafc;
         }
         .kpi-card-emerald { background: #ecfdf5; border-color: #6ee7b7; }
         .kpi-card-amber { background: #fffbeb; border-color: #fcd34d; }
         .kpi-card-sky { background: #f0f9ff; border-color: #7dd3fc; }
-        .kpi-label { display: block; font-size: 9.5px; font-weight: 700; color: #475569; margin-bottom: 1px; }
+        .kpi-label { display: block; font-size: 9px; font-weight: 700; color: #475569; margin-bottom: 1px; }
         .kpi-value { display: block; font-family: 'Cairo', 'Tajawal', sans-serif; font-size: 13px; font-weight: 900; color: #0b3d3b; line-height: 1.2; }
-        .kpi-sub { display: block; font-size: 9px; font-weight: 700; color: #0f5c52; margin-top: 1px; }
-        .charts-grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 6px; margin: 6px 0; }
-        .chart-box {
-            border: 1.5px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 6px;
-            background: #ffffff;
-        }
+        .kpi-sub { display: block; font-size: 8.5px; font-weight: 700; color: #0f5c52; margin-top: 1px; }
+        .charts-grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 7px; margin: 7px 0; }
+        .chart-box { border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 7px; background: #ffffff; }
         .chart-title {
             font-family: 'Cairo', 'Tajawal', sans-serif;
             font-size: 10px;
             font-weight: 800;
             color: #0b3d3b;
             text-align: center;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
             padding-bottom: 3px;
             border-bottom: 1px solid #e2e8f0;
         }
         .delta-pos { color: #047857; font-weight: 800; }
         .delta-neg { color: #be123c; font-weight: 800; }
         .delta-zero { color: #475569; font-weight: 700; }
-        @media (max-width: 640px) {
-            .grid-2, .grid-3, .grid-4, .kpi-grid-5, .kpi-grid-4, .charts-grid-2 { grid-template-columns: 1fr; }
-        }
         .field-box {
-            border: 1.5px solid #a7f3d0;
+            border: 1.5px solid #b0ddd7;
             border-radius: 8px;
-            padding: 4px 8px;
+            padding: 4px 9px;
             background: #ffffff;
-            position: relative;
         }
         .field-label {
             font-size: 9.5px;
             font-weight: 800;
-            color: #0f5c52;
+            color: #13465b;
             display: block;
             margin-bottom: 1px;
         }
         .field-val {
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             color: #0f172a;
             text-align: center;
             min-height: 16px;
-            line-height: 1.35;
-            outline: none;
+            line-height: 1.4;
+            padding: 1px 3px;
             border-radius: 4px;
-            padding: 0 3px;
         }
-        .field-val.right { text-align: right; line-height: 1.45; font-weight: 600; }
-        [contenteditable="true"]:hover { background-color: #f0fdf4; cursor: text; }
-        [contenteditable="true"]:focus { background-color: #fefce8; outline: 1.5px solid #d97706; }
-
+        .field-val.right {
+            text-align: right;
+            font-weight: 600;
+        }
+        [contenteditable="true"]:focus {
+            outline: 2px solid #2ea36b;
+            background-color: #f0fdfa;
+        }
         .sec-title {
-            font-size: 11.5px;
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            font-size: 11px;
             font-weight: 800;
-            color: #0b3d3b;
+            color: #13465b;
             text-align: center;
-            margin: 6px 0 3px 0;
+            margin: 6px 0 4px 0;
         }
-        .form-table { width: 100%; border-collapse: collapse; margin-top: 2px; font-size: 11px; }
+        .form-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 2px;
+            font-size: 10.5px;
+        }
         .form-table th {
-            background: #0f5c52;
+            background: #13465b;
             color: #ffffff;
             padding: 4px 6px;
-            border: 1px solid #0b3d3b;
+            border: 1px solid #0b2c3b;
             font-weight: 800;
             text-align: center;
         }
@@ -225,25 +235,36 @@
             line-height: 1.35;
         }
         .form-table td.right { text-align: right; }
-        .form-table td.label-cell { background: #ecfdf5; font-weight: 800; color: #0b3d3b; }
-
+        .form-table td.label-cell { background: #f0f8f7; font-weight: 800; color: #13465b; }
         .a4-footer {
-            margin-top: 8px;
-            padding-top: 6px;
+            margin-top: 10px;
+            padding-top: 8px;
             border-top: 1.5px solid #cbd5e1;
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 12px;
+            gap: 14px;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
-        .sign-box { flex: 1; text-align: center; font-size: 11px; font-weight: 800; color: #0f172a; }
-        .sign-line { margin-top: 16px; border-top: 1px dashed #94a3b8; padding-top: 3px; font-size: 9.5px; color: #64748b; }
-
-        /* قسم قياس الأثر والشواهد المصورة (صورتان) في جميع التقارير */
+        .sign-box {
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .sign-line {
+            margin-top: 16px;
+            border-top: 1px dashed #94a3b8;
+            padding-top: 3px;
+            font-size: 9.5px;
+            color: #64748b;
+        }
         .impact-section-wrap {
             margin-top: 6px;
             border: 1.5px solid #99d5c9;
-            border-radius: 10px;
+            border-radius: 9px;
             padding: 5px 8px;
             background: #f8fcfb;
             break-inside: avoid;
@@ -253,13 +274,13 @@
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 8px;
-            margin-top: 4px;
+            margin-top: 5px;
             break-inside: avoid;
             page-break-inside: avoid;
         }
         .evidence-photo-card {
             border: 1.5px solid #cbd5e1;
-            border-radius: 8px;
+            border-radius: 9px;
             background: #ffffff;
             overflow: hidden;
             display: flex;
@@ -268,7 +289,7 @@
         .evidence-photo-header {
             background: #f0f8f7;
             border-bottom: 1px solid #d7eeeb;
-            padding: 3px 8px;
+            padding: 4px 8px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -283,7 +304,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            position: relative;
             overflow: hidden;
             cursor: pointer;
         }
@@ -297,14 +317,14 @@
         .evidence-photo-placeholder {
             text-align: center;
             color: #64748b;
-            padding: 8px;
+            padding: 10px;
             font-size: 10px;
             font-weight: 700;
-            line-height: 1.4;
+            line-height: 1.45;
         }
         .evidence-caption {
             border-top: 1px solid #e2e8f0;
-            padding: 3px 6px;
+            padding: 3px 7px;
             font-size: 10px;
             font-weight: 700;
             color: #1e293b;
@@ -312,40 +332,41 @@
             background: #ffffff;
             min-height: 20px;
         }
-        @media (max-width: 640px) {
-            .evidence-photos-grid { grid-template-columns: 1fr; }
-        }
 
-        /* منطقة الطباعة الاحتياطية المدمجة في الصفحة */
-        #print-mount-area { display: none; }
+        /* حاوية الطباعة الاحتياطية */
+        #print-mount-area {
+            display: none;
+        }
+        @media (max-width: 640px) {
+            .grid-3, .grid-4, .kpi-grid-5, .kpi-grid-4, .charts-grid-2 {
+                grid-template-columns: repeat(1, 1fr);
+            }
+            .grid-2, .evidence-photos-grid {
+                grid-template-columns: repeat(1, 1fr);
+            }
+        }
         @media print {
             @page { size: A4 portrait; margin: 6mm 8mm; }
-            body * { visibility: hidden !important; }
-            #print-mount-area, #print-mount-area * { visibility: visible !important; }
+            body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+            .no-print, header, main, footer, #criterion-drawer, #toast-banner, #pdf-export-overlay, #pdf-render-stage {
+                display: none !important;
+            }
             #print-mount-area {
                 display: block !important;
-                position: absolute !important;
-                inset: 0 !important;
                 width: 100% !important;
-                background: #ffffff !important;
-                padding: 0 !important;
-                margin: 0 !important;
             }
-            .no-print { display: none !important; }
-            .a4-paper {
-                box-shadow: none !important;
-                border: 1.5px solid #94a3b8 !important;
-                border-radius: 10px !important;
+            #print-mount-area .a4-paper {
                 max-width: 100% !important;
-                width: 100% !important;
-                margin: 0 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
+                box-shadow: none !important;
+                border-radius: 8px !important;
             }
-            .a4-header, .form-table th, .a4-title-pill, .kpi-card-emerald, .kpi-card-amber, .kpi-card-sky {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
+            #print-mount-area .grid-2, #print-mount-area .evidence-photos-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
             }
+            #print-mount-area .grid-3 { grid-template-columns: repeat(3, 1fr) !important; }
+            #print-mount-area .grid-4, #print-mount-area .kpi-grid-4 { grid-template-columns: repeat(4, 1fr) !important; }
+            #print-mount-area .kpi-grid-5 { grid-template-columns: repeat(5, 1fr) !important; }
+            #print-mount-area .charts-grid-2 { grid-template-columns: 1.15fr 0.85fr !important; }
         }
     </style>
 </head>
@@ -353,6 +374,20 @@
 
     <!-- حاوية الطباعة الاحتياطية -->
     <div id="print-mount-area"></div>
+
+    <!-- حاوية تجهيز التصدير بصيغة PDF -->
+    <div id="pdf-render-stage" style="position:fixed; top:0; left:0; width:820px; background:#ffffff; z-index:-9999; pointer-events:none; opacity:0;"></div>
+
+    <!-- شاشة انتظار أثناء إنشاء ملف PDF -->
+    <div id="pdf-export-overlay" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full mx-4 text-center shadow-2xl border border-emeraldMoe-200 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emeraldMoe-900 text-white flex items-center justify-center mx-auto animate-bounce">
+                <i data-lucide="file-down" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-black text-emeraldMoe-950">جارٍ إنشاء وتصدير ملف PDF...</h3>
+            <p class="text-xs text-slate-500 font-bold leading-relaxed">يتم الآن تنسيق التقرير والرسوم البيانية وصور الشواهد في صفحة A4 واحدة جاهزة للحفظ والمشاركة.</p>
+        </div>
+    </div>
 
     <!-- مدخل خفي لرفع شعار مخصص للمدرسة / الوزارة -->
     <input type="file" id="custom-logo-input" accept="image/*" class="hidden" onchange="handleCustomLogoUpload(event)">
@@ -589,9 +624,9 @@
                         <i data-lucide="printer" class="w-4 h-4"></i>
                         <span>طباعة تقرير المراجعة النصف سنوية (A4)</span>
                     </button>
-                    <button onclick="downloadSelfReportHTML()" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>تحميل نسخة A4 (HTML)</span>
+                    <button onclick="exportSelfReportPDF()" class="bg-white text-emeraldMoe-950 hover:bg-emerald-50 border border-white/40 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
+                        <i data-lucide="file-down" class="w-4 h-4 text-rose-600"></i>
+                        <span>تصدير وحفظ التقرير PDF</span>
                     </button>
                     <button onclick="resetSelfEval()" class="bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/30 text-rose-100 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition">
                         إعادة ضبط
@@ -1985,7 +2020,8 @@
                     <text x="${(preX + barW / 2).toFixed(1)}" y="${(preY - 4).toFixed(1)}" text-anchor="middle" fill="#475569" font-family="Cairo, sans-serif" font-size="9" font-weight="800">${preC}</text>
                     <rect x="${postX.toFixed(1)}" y="${postY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(postH, 1.5).toFixed(1)}" rx="3.5" fill="#059669"/>
                     <text x="${(postX + barW / 2).toFixed(1)}" y="${(postY - 4).toFixed(1)}" text-anchor="middle" fill="#065f46" font-family="Cairo, sans-serif" font-size="9" font-weight="800">${postC}</text>
-                    <text x="${cx.toFixed(1)}" y="${(padT + plotH + 16).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-family="Tajawal, sans-serif" font-size="9.5" font-weight="800">${tier.label}</text>
+                    <text x="${cx.toFixed(1)}" y="${(padT + plotH + 14).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-family="Tajawal, sans-serif" font-size="9" font-weight="800">${tier.label}</text>
+                    <text x="${cx.toFixed(1)}" y="${(padT + plotH + 25).toFixed(1)}" text-anchor="middle" fill="#64748b" font-family="Tajawal, sans-serif" font-size="7.8" font-weight="600">${tier.pctLabel}</text>
                 `;
             });
 
@@ -1993,51 +2029,48 @@
         }
 
         function buildHorizontalCompareSVG(preStats, postStats) {
-            const W = 310, H = 205, barMaxW = 195, barRightX = 250;
+            const W = 320, H = 205;
             const metrics = [
-                { title: 'المتوسط العام (%)', pre: preStats.avgPct, post: postStats.avgPct },
-                { title: 'نسبة النجاح (≥60%)', pre: preStats.passPct, post: postStats.passPct },
-                { title: 'نسبة التفوق (≥90%)', pre: preStats.excPct, post: postStats.excPct }
+                { label: 'المتوسط العام %', pre: preStats.avgPct, post: postStats.avgPct },
+                { label: 'نسبة النجاح %',   pre: preStats.passPct, post: postStats.passPct },
+                { label: 'نسبة التفوق %',   pre: preStats.excPct, post: postStats.excPct }
             ];
+            const barMaxW = 165, startX = 142;
+            let rows = '';
 
-            let rowsMarkup = '';
             metrics.forEach((m, idx) => {
-                const topY = 18 + idx * 62;
-                const preW = Math.max(2, (Math.min(100, m.pre) / 100) * barMaxW);
-                const postW = Math.max(2, (Math.min(100, m.post) / 100) * barMaxW);
+                const yBase = 24 + idx * 58;
+                const preW = Math.max(2, (Math.min(100, Math.max(0, m.pre)) / 100) * barMaxW);
+                const postW = Math.max(2, (Math.min(100, Math.max(0, m.post)) / 100) * barMaxW);
                 const diff = m.post - m.pre;
                 const diffStr = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%`;
-                const diffColor = diff > 0.05 ? '#047857' : (diff < -0.05 ? '#be123c' : '#475569');
-                const diffBg = diff > 0.05 ? '#d1fae5' : (diff < -0.05 ? '#ffe4e6' : '#f1f5f9');
+                const diffColor = diff > 0 ? '#047857' : (diff < 0 ? '#be123c' : '#475569');
 
-                rowsMarkup += `
-                    <text x="300" y="${topY}" text-anchor="end" fill="#0f172a" font-family="Cairo, Tajawal, sans-serif" font-size="10.5" font-weight="800">${m.title}</text>
-                    <rect x="8" y="${topY - 11}" width="54" height="15" rx="7.5" fill="${diffBg}"/>
-                    <text x="35" y="${topY}" text-anchor="middle" fill="${diffColor}" font-family="Cairo, sans-serif" font-size="9" font-weight="900">${diffStr}</text>
-                    <text x="300" y="${topY + 18}" text-anchor="end" fill="#64748b" font-family="Tajawal, sans-serif" font-size="9" font-weight="700">قبلي</text>
-                    <rect x="${barRightX - barMaxW}" y="${topY + 9}" width="${barMaxW}" height="11" rx="5.5" fill="#f1f5f9"/>
-                    <rect x="${(barRightX - preW).toFixed(1)}" y="${topY + 9}" width="${preW.toFixed(1)}" height="11" rx="5.5" fill="#64748b"/>
-                    <text x="${barRightX - barMaxW - 5}" y="${topY + 18}" text-anchor="end" fill="#475569" font-family="Cairo, sans-serif" font-size="9" font-weight="800">${m.pre.toFixed(1)}%</text>
-                    <text x="300" y="${topY + 35}" text-anchor="end" fill="#065f46" font-family="Tajawal, sans-serif" font-size="9" font-weight="800">بعدي</text>
-                    <rect x="${barRightX - barMaxW}" y="${topY + 26}" width="${barMaxW}" height="11" rx="5.5" fill="#ecfdf5"/>
-                    <rect x="${(barRightX - postW).toFixed(1)}" y="${topY + 26}" width="${postW.toFixed(1)}" height="11" rx="5.5" fill="#059669"/>
-                    <text x="${barRightX - barMaxW - 5}" y="${topY + 35}" text-anchor="end" fill="#047857" font-family="Cairo, sans-serif" font-size="9" font-weight="900">${m.post.toFixed(1)}%</text>
+                rows += `
+                    <text x="${W - 10}" y="${yBase + 11}" text-anchor="end" fill="#0f172a" font-family="Tajawal, sans-serif" font-size="10" font-weight="800">${m.label}</text>
+                    <text x="${W - 10}" y="${yBase + 26}" text-anchor="end" fill="${diffColor}" font-family="Cairo, sans-serif" font-size="9.5" font-weight="900">التغير: ${diffStr}</text>
+                    <rect x="${startX - barMaxW}" y="${yBase}" width="${barMaxW}" height="10" rx="5" fill="#f1f5f9"/>
+                    <rect x="${startX - preW}" y="${yBase}" width="${preW.toFixed(1)}" height="10" rx="5" fill="#64748b"/>
+                    <text x="${startX - barMaxW - 5}" y="${yBase + 8.5}" text-anchor="end" fill="#475569" font-family="Cairo, sans-serif" font-size="8.5" font-weight="800">${m.pre.toFixed(1)}%</text>
+                    <rect x="${startX - barMaxW}" y="${yBase + 15}" width="${barMaxW}" height="10" rx="5" fill="#ecfdf5"/>
+                    <rect x="${startX - postW}" y="${yBase + 15}" width="${postW.toFixed(1)}" height="10" rx="5" fill="#059669"/>
+                    <text x="${startX - barMaxW - 5}" y="${yBase + 23.5}" text-anchor="end" fill="#065f46" font-family="Cairo, sans-serif" font-size="8.5" font-weight="900">${m.post.toFixed(1)}%</text>
                 `;
             });
 
-            return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; height:auto; max-height:165px;" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">${rowsMarkup}</svg>`;
+            return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; height:auto; max-height:165px;" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">${rows}</svg>`;
         }
 
         function renderForm18ControlPanel() {
-            const presets = [100, 40, 30, 20, 15, 10];
+            const presets = [100, 40, 20, 15, 10];
             return `
                 <div class="max-w-[850px] mx-auto mb-5 bento-card p-5 border-2 border-emeraldMoe-700/30 bg-white no-print" id="f18-control-panel">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
                         <div class="flex items-center gap-2">
                             <span class="w-8 h-8 rounded-xl bg-emeraldMoe-800 text-white flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
                             <div>
-                                <h3 class="text-sm sm:text-base font-black text-emeraldMoe-950">محرك تحليل درجات الاختبار والرسوم البيانية التلقائية</h3>
-                                <p class="text-[11px] text-slate-500 font-medium">أدخل الدرجات أو الصقها مباشرة من نظام نور أو إكسل لتحديث الجدول والرسوم البيانية والتحليل داخل ورقة A4 فورًا</p>
+                                <h3 class="text-sm sm:text-base font-black text-emeraldMoe-950">محرك تحليل درجات الاختبار وتوليد الرسوم البيانية تلقائيًا</h3>
+                                <p class="text-[11px] text-slate-500 font-medium">الصق عمود الدرجات أو الأسماء والدرجات من إكسل أو نظام نور لتحديث الجداول والرسوم البيانية SVG داخل ورقة A4 فورًا</p>
                             </div>
                         </div>
                         <span class="text-[11px] font-bold bg-emeraldMoe-50 text-emeraldMoe-800 border border-emeraldMoe-200 px-2.5 py-1 rounded-full">حفظ تلقائي محلي</span>
@@ -2052,21 +2085,20 @@
                     </div>
                     <div class="mb-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                            <label for="f18-scores-input" class="text-xs font-extrabold text-slate-800">لصق درجات الطلاب (يدعم عمود الدرجات أو «اسم الطالب + الدرجة» من إكسل ونظام نور):</label>
+                            <label for="f18-scores-input" class="text-xs font-extrabold text-slate-700">درجات الطلاب (يدعم الأرقام العربية والإنجليزية أو لصق عمودين الاسم والدرجة):</label>
                             <div class="flex items-center gap-2">
-                                <span id="f18-parse-counter" class="text-xs font-extrabold text-emeraldMoe-800 bg-emeraldMoe-50 border border-emeraldMoe-200 px-2.5 py-0.5 rounded-full">0 درجة مقروءة</span>
-                                <label class="cursor-pointer inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3 py-1 rounded-xl transition">
-                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                                    <span>استيراد CSV / TXT</span>
-                                    <input type="file" accept=".csv,.txt,text/plain,text/csv" onchange="importF18CSV(event)" class="hidden">
+                                <span id="f18-parse-counter" class="text-[11px] font-extrabold bg-emeraldMoe-50 text-emeraldMoe-800 border border-emeraldMoe-200 px-2.5 py-0.5 rounded-full">0 درجة مقروءة</span>
+                                <label class="cursor-pointer text-[11px] font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg border border-slate-300 transition">
+                                    استيراد ملف CSV / TXT
+                                    <input type="file" accept=".csv,.txt" class="hidden" onchange="importF18CSV(event)">
                                 </label>
                             </div>
                         </div>
-                        <textarea id="f18-scores-input" rows="4" oninput="onF18InputChange()" placeholder="الصق الدرجات هنا (مثال: 18, 19.5, 14, 16 أو الصق عمود الأسماء والدرجات مباشرة من إكسل)..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none leading-relaxed"></textarea>
-                        <div id="f18-invalid-warning" class="hidden mt-2 bg-rose-50 border border-rose-300 text-rose-800 rounded-xl px-3.5 py-2 text-xs font-bold"></div>
+                        <textarea id="f18-scores-input" rows="4" oninput="onF18InputChange()" placeholder="مثال: 19.5, 18, 16, 14.5 أو الصق قائمة الطلاب ودرجاتهم مباشرة من إكسل..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none"></textarea>
                     </div>
+                    <div id="f18-invalid-warning" class="hidden mb-3 bg-rose-50 border border-rose-300 text-rose-800 rounded-xl px-3.5 py-2 text-xs font-bold"></div>
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                        <button type="button" onclick="updateForm18Report(false); showToast('تم تحديث الجدول الإحصائي والرسوم البيانية');" class="bg-emeraldMoe-800 hover:bg-emeraldMoe-900 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <button type="button" onclick="updateForm18Report(false); showToast('تم تحديث التحليل الإحصائي والرسوم البيانية');" class="bg-emeraldMoe-800 hover:bg-emeraldMoe-900 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             <span>تحديث التحليل والرسوم البيانية</span>
                         </button>
@@ -2074,7 +2106,7 @@
                         <button type="button" onclick="clearF18Scores()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">مسح الدرجات</button>
                         <button type="button" onclick="regenerateF18Analysis()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                            <span>إعادة صياغة التحليل التلقائي</span>
+                            <span>إعادة صياغة القراءة التحليلية</span>
                         </button>
                     </div>
                 </div>
@@ -2202,28 +2234,24 @@
             } else {
                 lines.push(`3. إشادة بالتميز الشامل: تحقق إنجاز متميز بنسبة نجاح (100%) وجميع الطلاب في مستويات جيد فأعلى، مما يعكس فاعلية التخطيط والاستراتيجيات الصفية المتبعة.`);
             }
-            if (stats.counts.exc > 0) {
-                lines.push(`4. الرعاية الإثرائية: إشراك الطلاب المتفوقين (${stats.counts.exc} طالبًا) في خطط إثرائية ومسائل مهارات التفكير العليا وتفعيل تدريس الأقران وتكريمهم تحفيزًا للاستمرار.`);
-            } else {
-                lines.push(`4. التطوير المستقبلي: تنويع أساليب التقويم التكويني وتوظيف استراتيجيات التعلم النشط لزيادة شريحة الطلاب المتفوقين في الاختبارات القادمة.`);
-            }
+            lines.push(`4. التوصيات التطويرية: توثيق النتائج في سجل متابعة الطلاب، ومشاركة الممارسات الناجحة مع زملاء التخصص في مجتمع التعلم المهني بالقسم.`);
             return lines.join('<br>');
         }
 
         function updateForm18Report(forceAnalysis = false) {
             const maxScore = Number(f18State.maxScore) > 0 ? Number(f18State.maxScore) : 100;
-            const { valid, invalid } = parseScoresText(f18State.rawText, maxScore);
-            const stats = computeScoreStats(valid, maxScore);
+            const parsed = parseScoresText(f18State.rawText, maxScore);
+            const stats = computeScoreStats(parsed.valid, maxScore);
             const ranges = getTierRanges(maxScore);
 
             const counterEl = document.getElementById('f18-parse-counter');
-            if (counterEl) counterEl.textContent = `${valid.length} درجة مقروءة`;
+            if (counterEl) counterEl.textContent = `${parsed.valid.length} درجة مقروءة`;
 
             const warnEl = document.getElementById('f18-invalid-warning');
             if (warnEl) {
-                if (invalid.length > 0) {
+                if (parsed.invalid.length > 0) {
                     warnEl.classList.remove('hidden');
-                    warnEl.textContent = `تنبيه: تم استبعاد (${invalid.length}) قيمة خارج النطاق المسموح (0 إلى ${fmtNum(maxScore)}): [ ${invalid.slice(0, 8).join(' ، ')}${invalid.length > 8 ? ' ...' : ''} ]`;
+                    warnEl.textContent = `تنبيه: تم استبعاد (${parsed.invalid.length}) قيمة خارج نطاق الدرجة العظمى (0 إلى ${fmtNum(maxScore)}) — يرجى مراجعة القيم المدخلة أو ضبط الدرجة العظمى.`;
                 } else {
                     warnEl.classList.add('hidden');
                 }
@@ -2232,25 +2260,21 @@
             const a4Max = document.getElementById('f18-a4-maxscore');
             if (a4Max) a4Max.textContent = fmtNum(maxScore);
 
+            GRADE_TIERS.forEach(tier => {
+                const th = document.getElementById(`f18-th-${tier.key}`);
+                if (th) th.innerHTML = `${tier.label}<br><span style="font-size:9px; font-weight:600;">(${ranges[tier.key]})</span>`;
+            });
+
             const kpisEl = document.getElementById('f18-a4-kpis');
             if (kpisEl) {
                 kpisEl.innerHTML = `
                     <div class="kpi-card"><span class="kpi-label">عدد المختبرين</span><span class="kpi-value">${stats.n}</span><span class="kpi-sub">طالبًا</span></div>
-                    <div class="kpi-card kpi-card-emerald"><span class="kpi-label">المتوسط الحسابي</span><span class="kpi-value">${stats.n ? stats.avg.toFixed(1) : '—'} / ${fmtNum(maxScore)}</span><span class="kpi-sub">${stats.n ? stats.avgPct.toFixed(1) + '%' : '0%'}</span></div>
+                    <div class="kpi-card kpi-card-emerald"><span class="kpi-label">المتوسط العام</span><span class="kpi-value">${stats.n ? stats.avg.toFixed(1) : '—'} / ${fmtNum(maxScore)}</span><span class="kpi-sub">${stats.n ? stats.avgPct.toFixed(1) + '%' : '0%'}</span></div>
                     <div class="kpi-card kpi-card-sky"><span class="kpi-label">نسبة النجاح (≥60%)</span><span class="kpi-value">${stats.n ? stats.passPct.toFixed(1) + '%' : '—'}</span><span class="kpi-sub">${stats.passCount} من ${stats.n}</span></div>
-                    <div class="kpi-card kpi-card-amber"><span class="kpi-label">نسبة التفوق (≥90%)</span><span class="kpi-value">${stats.n ? stats.excPct.toFixed(1) + '%' : '—'}</span><span class="kpi-sub">${stats.counts.exc} متفوق</span></div>
-                    <div class="kpi-card"><span class="kpi-label">أعلى / أدنى درجة</span><span class="kpi-value">${stats.n ? fmtNum(stats.maxVal) + ' / ' + fmtNum(stats.minVal) : '—'}</span><span class="kpi-sub">الانحراف σ: ${stats.n ? stats.stdDev.toFixed(2) : '—'}</span></div>
+                    <div class="kpi-card kpi-card-amber"><span class="kpi-label">نسبة التفوق (≥90%)</span><span class="kpi-value">${stats.n ? stats.excPct.toFixed(1) + '%' : '—'}</span><span class="kpi-sub">${stats.counts.exc} طالبًا</span></div>
+                    <div class="kpi-card"><span class="kpi-label">أعلى / أدنى درجة</span><span class="kpi-value">${stats.n ? fmtNum(stats.maxVal) + ' / ' + fmtNum(stats.minVal) : '—'}</span><span class="kpi-sub">انحراف: ${stats.n ? stats.stdDev.toFixed(1) : '0'}</span></div>
                 `;
             }
-
-            const thMap = {
-                'f18-th-exc':   `ممتاز<br><span style="font-size:9.5px; font-weight:600; opacity:0.9;">(${ranges.exc})</span>`,
-                'f18-th-vgood': `جيد جدًا<br><span style="font-size:9.5px; font-weight:600; opacity:0.9;">(${ranges.vgood})</span>`,
-                'f18-th-good':  `جيد<br><span style="font-size:9.5px; font-weight:600; opacity:0.9;">(${ranges.good})</span>`,
-                'f18-th-pass':  `مقبول<br><span style="font-size:9.5px; font-weight:600; opacity:0.9;">(${ranges.pass})</span>`,
-                'f18-th-low':   `دون المستوى<br><span style="font-size:9.5px; font-weight:600; opacity:0.9;">(${ranges.low})</span>`
-            };
-            Object.entries(thMap).forEach(([id, html]) => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
 
             const tbodyEl = document.getElementById('f18-a4-tbody');
             if (tbodyEl) {
@@ -2261,8 +2285,8 @@
                         <td><strong>${stats.counts.vgood}</strong></td>
                         <td><strong>${stats.counts.good}</strong></td>
                         <td><strong>${stats.counts.pass}</strong></td>
-                        <td style="${stats.counts.low > 0 ? 'color:#be123c; background:#fff1f2;' : ''}"><strong>${stats.counts.low}</strong></td>
-                        <td class="label-cell"><strong>${stats.n}</strong></td>
+                        <td><strong style="color:#be123c;">${stats.counts.low}</strong></td>
+                        <td class="label-cell">${stats.n}</td>
                     </tr>
                     <tr>
                         <td class="label-cell">النسبة المئوية</td>
@@ -2270,7 +2294,7 @@
                         <td>${stats.pcts.vgood.toFixed(1)}%</td>
                         <td>${stats.pcts.good.toFixed(1)}%</td>
                         <td>${stats.pcts.pass.toFixed(1)}%</td>
-                        <td style="${stats.counts.low > 0 ? 'color:#be123c;' : ''}">${stats.pcts.low.toFixed(1)}%</td>
+                        <td style="color:#be123c; font-weight:700;">${stats.pcts.low.toFixed(1)}%</td>
                         <td class="label-cell">${stats.n > 0 ? '100%' : '0%'}</td>
                     </tr>
                 `;
@@ -2293,10 +2317,10 @@
                 <div class="max-w-[850px] mx-auto mb-5 bento-card p-5 border-2 border-emeraldMoe-700/30 bg-white no-print" id="f19-control-panel">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
                         <div class="flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-xl bg-emeraldMoe-800 text-white flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+                            <span class="w-8 h-8 rounded-xl bg-emeraldMoe-800 text-white flex items-center justify-center"><i data-lucide="git-compare" class="w-4 h-4"></i></span>
                             <div>
-                                <h3 class="text-sm sm:text-base font-black text-emeraldMoe-950">محرك مقارنة الاختبار القبلي والبعدي وقياس نمو التعلم</h3>
-                                <p class="text-[11px] text-slate-500 font-medium">الصق درجات القبلي والبعدي مباشرة من إكسل أو نظام نور لتحديث جدول المقارنة ورسوم النمو SVG داخل ورقة A4 تلقائيًا</p>
+                                <h3 class="text-sm sm:text-base font-black text-emeraldMoe-950">محرك المقارنة التحليلية للاختبار القبلي والبعدي</h3>
+                                <p class="text-[11px] text-slate-500 font-medium">أدخل درجات الاختبار القبلي والبعدي لحساب مقدار النمو التحصيلي وتوليد الرسوم البيانية SVG تلقائيًا</p>
                             </div>
                         </div>
                         <span class="text-[11px] font-bold bg-emeraldMoe-50 text-emeraldMoe-800 border border-emeraldMoe-200 px-2.5 py-1 rounded-full">حفظ تلقائي محلي</span>
@@ -2309,25 +2333,25 @@
                             <input type="number" id="f19-max-score" min="1" max="1000" step="0.5" value="20" oninput="onF19InputChange()" class="w-20 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-black text-center focus:ring-2 focus:ring-emeraldMoe-700 outline-none">
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-3">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center justify-between mb-1">
                                 <label for="f19-pre-input" class="text-xs font-extrabold text-slate-700">درجات الاختبار القبلي:</label>
-                                <span id="f19-pre-counter" class="text-[11px] font-extrabold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">0 درجة</span>
+                                <span id="f19-pre-counter" class="text-[11px] font-extrabold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">0 درجة</span>
                             </div>
-                            <textarea id="f19-pre-input" rows="4" oninput="onF19InputChange()" placeholder="الصق درجات الاختبار القبلي هنا..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-600 outline-none"></textarea>
+                            <textarea id="f19-pre-input" rows="3" oninput="onF19InputChange()" placeholder="الصق درجات الاختبار القبلي..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none"></textarea>
                         </div>
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center justify-between mb-1">
                                 <label for="f19-post-input" class="text-xs font-extrabold text-emeraldMoe-900">درجات الاختبار البعدي:</label>
-                                <span id="f19-post-counter" class="text-[11px] font-extrabold bg-emeraldMoe-50 text-emeraldMoe-800 px-2 py-0.5 rounded-full">0 درجة</span>
+                                <span id="f19-post-counter" class="text-[11px] font-extrabold bg-emeraldMoe-50 text-emeraldMoe-800 border border-emeraldMoe-200 px-2.5 py-0.5 rounded-full">0 درجة</span>
                             </div>
-                            <textarea id="f19-post-input" rows="4" oninput="onF19InputChange()" placeholder="الصق درجات الاختبار البعدي هنا (بنفس ترتيب الطلاب لحساب نسبة المتحسّنين)..." class="w-full p-3 bg-emeraldMoe-50/40 border border-emeraldMoe-300 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none"></textarea>
+                            <textarea id="f19-post-input" rows="3" oninput="onF19InputChange()" placeholder="الصق درجات الاختبار البعدي..." class="w-full p-2.5 bg-slate-50 border border-emeraldMoe-300 rounded-2xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none"></textarea>
                         </div>
                     </div>
                     <div id="f19-invalid-warning" class="hidden mb-3 bg-rose-50 border border-rose-300 text-rose-800 rounded-xl px-3.5 py-2 text-xs font-bold"></div>
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                        <button type="button" onclick="updateForm19Report(false); showToast('تم تحديث مقارنة القبلي والبعدي والرسوم البيانية');" class="bg-emeraldMoe-800 hover:bg-emeraldMoe-900 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <button type="button" onclick="updateForm19Report(false); showToast('تم تحديث المقارنة التحليلية والرسوم البيانية');" class="bg-emeraldMoe-800 hover:bg-emeraldMoe-900 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             <span>تحديث المقارنة والرسوم البيانية</span>
                         </button>
@@ -2817,12 +2841,39 @@
             if (savedEvidence) formEvidenceStore = JSON.parse(savedEvidence) || {};
         } catch (e) { formEvidenceStore = {}; }
 
-        function persistFormEvidenceStore() {
+        function persistFormEvidenceStore(priorityFormId = activeFormId) {
             try {
                 localStorage.setItem('kaab_forms_evidence_v1', JSON.stringify(formEvidenceStore));
             } catch (e) {
-                showToast('تم حفظ الشواهد في الجلسة الحالية (مساحة التخزين المحلي ممتلئة)');
+                Object.keys(formEvidenceStore).forEach(fid => {
+                    if (fid !== priorityFormId && formEvidenceStore[fid]) {
+                        formEvidenceStore[fid].photo1 = '';
+                        formEvidenceStore[fid].photo2 = '';
+                    }
+                });
+                try {
+                    localStorage.setItem('kaab_forms_evidence_v1', JSON.stringify(formEvidenceStore));
+                } catch (err) {
+                    showToast('تم حفظ الصور للتقرير الحالي وجاهزة للتصدير PDF والطباعة');
+                }
             }
+        }
+
+        function startNewReportInstance(formId) {
+            delete formEvidenceStore[formId];
+            persistFormEvidenceStore(formId);
+            if (formId === 'f-18') {
+                f18State.rawText = '';
+                f18State.manualAnalysis = false;
+                saveF18Local();
+            } else if (formId === 'f-19') {
+                f19State.preRaw = '';
+                f19State.postRaw = '';
+                f19State.manualAnalysis = false;
+                saveF19Local();
+            }
+            openFormWorkspace(formId);
+            showToast('تم تفريغ الصور والبيانات السابقة لبدء تقرير جديد');
         }
 
         function getFormExtraRecord(formId) {
@@ -2844,7 +2895,7 @@
             return formEvidenceStore[formId];
         }
 
-        function compressEvidenceImage(file, maxWidth = 900, quality = 0.78) {
+        function compressEvidenceImage(file, maxWidth = 760, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = function(ev) {
@@ -2882,7 +2933,7 @@
                 const compressedDataUrl = await compressEvidenceImage(file);
                 const rec = getFormExtraRecord(formId);
                 rec[`photo${slot}`] = compressedDataUrl;
-                persistFormEvidenceStore();
+                persistFormEvidenceStore(formId);
                 refreshEvidenceSlotUI(formId, slot);
                 showToast(`تم إدراج صورة الشاهد (${slot}) بنجاح`);
             } catch (err) {
@@ -2895,7 +2946,7 @@
             if (ev) ev.stopPropagation();
             const rec = getFormExtraRecord(formId);
             rec[`photo${slot}`] = '';
-            persistFormEvidenceStore();
+            persistFormEvidenceStore(formId);
             refreshEvidenceSlotUI(formId, slot);
             showToast(`تم حذف صورة الشاهد (${slot})`);
         }
@@ -2903,104 +2954,97 @@
         function updateEvidenceField(formId, key, value) {
             const rec = getFormExtraRecord(formId);
             rec[key] = value;
-            persistFormEvidenceStore();
+            persistFormEvidenceStore(formId);
         }
 
         function refreshEvidenceSlotUI(formId, slot) {
             const rec = getFormExtraRecord(formId);
-            const photoData = rec[`photo${slot}`];
+            const photoUrl = rec[`photo${slot}`] || '';
             const frame = document.getElementById(`ev-frame-${formId}-${slot}`);
-            const delBtn = document.getElementById(`ev-del-${formId}-${slot}`);
+            const removeBtn = document.getElementById(`ev-remove-${formId}-${slot}`);
+
             if (frame) {
-                if (photoData) {
-                    frame.innerHTML = `<img src="${photoData}" alt="شاهد مصور ${slot}">`;
+                if (photoUrl) {
+                    frame.innerHTML = `<img src="${photoUrl}" alt="الشاهد المصور (${slot})">`;
                 } else {
                     frame.innerHTML = `
                         <div class="evidence-photo-placeholder">
-                            <div style="font-size:20px; margin-bottom:2px;">📷</div>
-                            <div>انقر لإضافة صورة الشاهد (${slot})</div>
-                            <div style="font-size:9.5px; color:#94a3b8;">يدعم صور الجوال ولقطات الشاشة</div>
+                            <div style="font-size:16px; margin-bottom:2px;">📷</div>
+                            <div>اضغط لإدراج صورة الشاهد (${slot})</div>
+                            <div style="font-size:8.5px; color:#94a3b8;">JPG / PNG — ضغط تلقائي مناسب لصفحة A4</div>
                         </div>
                     `;
                 }
             }
-            if (delBtn) {
-                delBtn.style.display = photoData ? 'inline-flex' : 'none';
+            if (removeBtn) {
+                if (photoUrl) removeBtn.classList.remove('hidden');
+                else removeBtn.classList.add('hidden');
             }
         }
 
         function renderUniversalImpactAndEvidence(form) {
             const rec = getFormExtraRecord(form.id);
-            const renderSlot = (slot) => {
-                const photoData = rec[`photo${slot}`];
-                const capText = rec[`cap${slot}`] || `الشاهد المصور (${slot})`;
+            const buildSlotCard = (slot) => {
+                const photoUrl = rec[`photo${slot}`] || '';
+                const capKey = `cap${slot}`;
                 return `
                     <div class="evidence-photo-card">
+                        <input type="file" id="ev-input-${form.id}-${slot}" accept="image/*" class="no-print hidden" onchange="handleEvidencePhotoUpload(event, '${form.id}', ${slot})">
                         <div class="evidence-photo-header">
                             <span>الشاهد المصور (${slot})</span>
-                            <div class="no-print" style="display:flex; align-items:center; gap:4px;">
-                                <input type="file" id="ev-input-${form.id}-${slot}" accept="image/*" style="display:none;" onchange="handleEvidencePhotoUpload(event, '${form.id}', ${slot})">
-                                <button type="button" onclick="triggerEvidencePhoto('${form.id}', ${slot})" style="background:#13465b; color:#fff; border:none; border-radius:6px; padding:2px 8px; font-size:10px; font-weight:800; cursor:pointer;">
-                                    اختيار صورة
-                                </button>
-                                <button type="button" id="ev-del-${form.id}-${slot}" onclick="removeEvidencePhoto('${form.id}', ${slot}, event)" style="display:${photoData ? 'inline-flex' : 'none'}; background:#ffe4e6; color:#be123c; border:1px solid #fecdd3; border-radius:6px; padding:2px 6px; font-size:10px; font-weight:800; cursor:pointer;">
-                                    حذف
-                                </button>
+                            <div class="no-print flex items-center gap-1">
+                                <button type="button" onclick="triggerEvidencePhoto('${form.id}', ${slot})" class="px-2 py-0.5 rounded bg-[#13465b] text-white text-[9.5px] font-bold hover:bg-[#16536b] transition">اختيار صورة</button>
+                                <button type="button" id="ev-remove-${form.id}-${slot}" onclick="removeEvidencePhoto('${form.id}', ${slot}, event)" class="${photoUrl ? '' : 'hidden'} px-2 py-0.5 rounded bg-rose-600 text-white text-[9.5px] font-bold hover:bg-rose-700 transition">حذف</button>
                             </div>
                         </div>
-                        <div class="evidence-photo-frame" id="ev-frame-${form.id}-${slot}" onclick="triggerEvidencePhoto('${form.id}', ${slot})">
-                            ${photoData
-                                ? `<img src="${photoData}" alt="شاهد مصور ${slot}">`
+                        <div id="ev-frame-${form.id}-${slot}" class="evidence-photo-frame" onclick="triggerEvidencePhoto('${form.id}', ${slot})">
+                            ${photoUrl
+                                ? `<img src="${photoUrl}" alt="الشاهد المصور (${slot})">`
                                 : `<div class="evidence-photo-placeholder">
-                                       <div style="font-size:20px; margin-bottom:2px;">📷</div>
-                                       <div>انقر لإضافة صورة الشاهد (${slot})</div>
-                                       <div style="font-size:9.5px; color:#94a3b8;">يدعم صور الجوال ولقطات الشاشة</div>
+                                        <div style="font-size:16px; margin-bottom:2px;">📷</div>
+                                        <div>اضغط لإدراج صورة الشاهد (${slot})</div>
+                                        <div style="font-size:8.5px; color:#94a3b8;">JPG / PNG — ضغط تلقائي مناسب لصفحة A4</div>
                                    </div>`
                             }
                         </div>
-                        <div class="evidence-caption" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'cap${slot}', this.innerText)">${capText}</div>
+                        <div class="evidence-caption" contenteditable="true" oninput="updateEvidenceField('${form.id}', '${capKey}', this.innerText)">${rec[capKey]}</div>
                     </div>
                 `;
             };
 
             return `
-                <!-- قسم قياس أثر البرنامج / الإجراء المنفذ -->
                 <div class="impact-section-wrap">
-                    <div class="sec-title" style="margin-top:0;">قياس أثر البرنامج / الإجراء المنفذ والتغذية الراجعة</div>
-                    <table class="form-table" style="margin-bottom:4px;">
+                    <div class="sec-title" style="margin-top:0; margin-bottom:3px;">قياس أثر البرنامج / الإجراء المنفذ</div>
+                    <table class="form-table" style="margin-bottom:5px;">
                         <thead>
                             <tr>
-                                <th style="width:34%">مؤشر قياس الأثر</th>
-                                <th style="width:22%">مستوى تحقق الأثر</th>
-                                <th style="width:44%">النتائج والشواهد الملموسة</th>
+                                <th style="width:36%">مؤشر قياس الأثر</th>
+                                <th style="width:24%">مستوى تحقق الأثر</th>
+                                <th style="width:40%">النتائج والشواهد الملموسة</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
                                 <td class="right" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'ind1', this.innerText)">${rec.ind1}</td>
-                                <td class="label-cell" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'lvl1', this.innerText)">${rec.lvl1}</td>
+                                <td contenteditable="true" oninput="updateEvidenceField('${form.id}', 'lvl1', this.innerText)">${rec.lvl1}</td>
                                 <td class="right" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'out1', this.innerText)">${rec.out1}</td>
                             </tr>
                             <tr>
                                 <td class="right" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'ind2', this.innerText)">${rec.ind2}</td>
-                                <td class="label-cell" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'lvl2', this.innerText)">${rec.lvl2}</td>
+                                <td contenteditable="true" oninput="updateEvidenceField('${form.id}', 'lvl2', this.innerText)">${rec.lvl2}</td>
                                 <td class="right" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'out2', this.innerText)">${rec.out2}</td>
-                            </tr>
-                            <tr>
-                                <td class="label-cell">ملخص الأثر والتطوير</td>
-                                <td colspan="2" class="right" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'impactSummary', this.innerText)">${rec.impactSummary}</td>
                             </tr>
                         </tbody>
                     </table>
-                </div>
-
-                <!-- قسم الشواهد المصورة (صورتان) -->
-                <div style="margin-top:5px; break-inside:avoid; page-break-inside:avoid;">
-                    <div class="sec-title">الشواهد المصورة لتنفيذ البرنامج / التقرير</div>
-                    <div class="evidence-photos-grid">
-                        ${renderSlot(1)}
-                        ${renderSlot(2)}
+                    <div class="field-box" style="background:#ffffff;">
+                        <span class="field-label">ملخص قياس الأثر والتغذية الراجعة التطويرية</span>
+                        <div class="field-val right" contenteditable="true" oninput="updateEvidenceField('${form.id}', 'impactSummary', this.innerText)">${rec.impactSummary}</div>
                     </div>
+                </div>
+                <div class="sec-title" style="margin-top:6px;">الشواهد المصورة لتنفيذ البرنامج / التقرير</div>
+                <div class="evidence-photos-grid">
+                    ${buildSlotCard(1)}
+                    ${buildSlotCard(2)}
                 </div>
             `;
         }
@@ -3009,141 +3053,120 @@
             currentFormCatFilter = cat;
             document.querySelectorAll('.ffilter-btn').forEach(btn => {
                 const isSelected = btn.dataset.ffilter === cat;
-                if (btn.dataset.ffilter === 'analysis' && !isSelected) {
+                if (isSelected) {
+                    btn.className = 'ffilter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emeraldMoe-900 text-white transition shadow-sm';
+                } else if (btn.dataset.ffilter === 'analysis') {
                     btn.className = 'ffilter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition';
                 } else {
-                    btn.className = isSelected
-                        ? 'ffilter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emeraldMoe-900 text-white transition'
-                        : 'ffilter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+                    btn.className = 'ffilter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
                 }
             });
             renderFormsList();
         }
 
         function renderFormsList() {
-            const container = document.getElementById('forms-selector-grid');
-            if (!container) return;
+            const grid = document.getElementById('forms-selector-grid');
+            if (!grid) return;
             const q = (document.getElementById('forms-search')?.value || '').trim().toLowerCase();
 
-            const list = FORMS_DATA.filter(f => {
+            const filtered = FORMS_DATA.filter(f => {
                 const matchCat = currentFormCatFilter === 'all' || f.catKey === currentFormCatFilter;
                 if (!matchCat) return false;
                 if (!q) return true;
-                return f.title.toLowerCase().includes(q) || f.catLabel.toLowerCase().includes(q) || String(f.num) === q;
+                return (`${f.num} ${f.title} ${f.catLabel}`).toLowerCase().includes(q);
             });
 
-            if (list.length === 0) {
-                container.innerHTML = `<div class="col-span-full text-center py-6 text-xs font-bold text-slate-400">لا توجد نماذج مطابقة للبحث.</div>`;
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center text-xs font-bold text-slate-500 py-6">لا توجد نماذج مطابقة للبحث الحالي.</div>`;
                 return;
             }
 
-            container.innerHTML = list.map(f => {
+            grid.innerHTML = filtered.map(f => {
                 const isActive = f.id === activeFormId;
-                const isInteractiveAnalytics = f.id === 'f-18' || f.id === 'f-19';
                 return `
-                    <button onclick="openFormWorkspace('${f.id}')" class="text-right p-3 rounded-2xl border transition flex items-center justify-between gap-2 ${isActive ? 'bg-emeraldMoe-900 text-white border-emeraldMoe-950 shadow-md' : 'bg-slate-50 hover:bg-emeraldMoe-50/70 text-slate-800 border-slate-200'}">
+                    <button type="button" onclick="openFormWorkspace('${f.id}')" class="text-right p-3 rounded-xl border transition flex items-center justify-between gap-2 ${isActive ? 'bg-emeraldMoe-900 text-white border-emeraldMoe-950 shadow-md' : 'bg-slate-50 hover:bg-emeraldMoe-50 text-slate-800 border-slate-200 hover:border-emeraldMoe-300'}">
                         <div class="min-w-0">
-                            <div class="flex items-center gap-1.5 mb-0.5">
-                                <span class="text-[10px] font-black px-2 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-goldAccent-500' : 'bg-emeraldMoe-100 text-emeraldMoe-900'}">#${f.num}</span>
-                                ${isInteractiveAnalytics ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${isActive ? 'bg-goldAccent-500 text-emeraldMoe-950' : 'bg-amber-100 text-amber-900'}">رسوم بيانية تفاعلية</span>` : ''}
-                            </div>
-                            <div class="text-xs font-extrabold truncate">${f.title}</div>
+                            <span class="text-[10px] font-extrabold block ${isActive ? 'text-emerald-200' : 'text-emeraldMoe-700'}">نموذج (${f.num}) • ${f.catLabel}</span>
+                            <span class="text-xs font-black truncate block">${f.title}</span>
                         </div>
-                        <i data-lucide="chevron-left" class="w-4 h-4 shrink-0 ${isActive ? 'text-goldAccent-500' : 'text-slate-400'}"></i>
+                        <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-black ${isActive ? 'bg-white/15 text-white' : 'bg-white border border-slate-200 text-emeraldMoe-900'}">${f.num}</span>
                     </button>
                 `;
             }).join('');
-            refreshIcons();
         }
 
         function openFormWorkspace(formId) {
-            activeFormId = formId;
+            activeFormId = formId || 'f-18';
+            const form = FORMS_DATA.find(f => f.id === activeFormId) || FORMS_DATA[0];
             renderFormsList();
-            const form = FORMS_DATA.find(f => f.id === formId) || FORMS_DATA[0];
+
             const workspace = document.getElementById('active-form-workspace');
             if (!workspace) return;
 
-            const isWhiteHeader = Boolean(form.whiteHeader);
-
-            const headerMarkup = isWhiteHeader ? `
+            const headerMarkup = form.whiteHeader ? `
                 <div class="a4-header-white">
-                    <div style="text-align:right; font-size:11.5px; line-height:1.65; font-weight:800; color:#0b3d3b; flex:1;">
-                        المملكة العربية السعودية<br>
-                        وزارة التعليم<br>
-                        الإدارة العامة للتعليم بالمنطقة الشرقية<br>
-                        <span style="color:#b45309;">مدرسة كعب بن عمرو الثانوية</span>
+                    <div style="text-align:right; line-height:1.5; font-size:10.5px; font-weight:800; color:#13465b;">
+                        <div>المملكة العربية السعودية</div>
+                        <div>وزارة التعليم</div>
+                        <div>الإدارة العامة للتعليم بالمنطقة الشرقية</div>
+                        <div>مدرسة كعب بن عمرو الثانوية</div>
                     </div>
-                    <div style="text-align:center; flex:1;">
-                        ${getMoeLogoSVG('color', form.id)}
+                    <div style="text-align:center;">
+                        ${getMoeLogoSVG('color', `form-${form.id}`, 46)}
                     </div>
-                    <div style="text-align:left; font-size:11.5px; line-height:1.65; font-weight:700; color:#334155; flex:1;">
-                        العام الدراسي 1447هـ / 1448هـ<br>
-                        الفصل الدراسي الأول / الثاني<br>
-                        نموذج رقم (${form.num})
+                    <div style="text-align:left; line-height:1.5; font-size:10.5px; font-weight:700; color:#475569;">
+                        <div>العام الدراسي: 1447هـ / 1448هـ</div>
+                        <div>نموذج توثيق رقم (${form.num})</div>
                     </div>
                 </div>
-                <div class="a4-title-plain" id="a4-form-title-pill">${form.title}</div>
+                <div class="a4-title-plain">${form.title}</div>
             ` : `
                 <div class="a4-header">
-                    <div style="text-align:right; font-size:11.5px; line-height:1.65; font-weight:700; flex:1;">
-                        المملكة العربية السعودية<br>
-                        وزارة التعليم<br>
-                        الإدارة العامة للتعليم بالمنطقة الشرقية<br>
-                        <span style="color:#fde68a; font-weight:800;">مدرسة كعب بن عمرو الثانوية</span>
+                    <div style="text-align:right; line-height:1.55; font-size:10.5px; font-weight:800;">
+                        <div>المملكة العربية السعودية</div>
+                        <div>وزارة التعليم</div>
+                        <div style="color:#b7f0d3;">الإدارة العامة للتعليم بالمنطقة الشرقية</div>
+                        <div>مدرسة كعب بن عمرو الثانوية</div>
                     </div>
-                    <div style="text-align:center; flex:1;">
-                        ${getMoeLogoSVG('white', form.id)}
+                    <div style="text-align:center;">
+                        ${getMoeLogoSVG('white', `form-${form.id}`, 46)}
                     </div>
-                    <div style="text-align:left; font-size:11.5px; line-height:1.65; font-weight:700; flex:1;">
-                        العام الدراسي 1447هـ / 1448هـ<br>
-                        الفصل الدراسي الأول / الثاني<br>
-                        نموذج رقم (${form.num})
+                    <div style="text-align:left; line-height:1.55; font-size:10.5px; font-weight:700; color:#d7eeeb;">
+                        <div>العام الدراسي: 1447هـ / 1448هـ</div>
+                        <div>توثيق شواهد الأداء الوظيفي</div>
+                        <div>نموذج رقم (${form.num})</div>
                     </div>
                 </div>
-                <div class="a4-title-pill" id="a4-form-title-pill">${form.title}</div>
+                <div class="a4-title-pill">${form.title}</div>
             `;
 
-            const footerMarkup = isWhiteHeader ? `
+            const footerMarkup = `
                 <div class="a4-footer">
                     <div class="sign-box">
-                        <div style="color:#0b3d3b;">المعلم المنفذ</div>
-                        <div style="margin-top:4px;" contenteditable="true">اسم المعلم المنفذ</div>
+                        <div>المعلم المنفذ</div>
+                        <div contenteditable="true" style="margin-top:2px; color:#13465b;">اسم المعلم المنفذ</div>
                         <div class="sign-line">التوقيع</div>
                     </div>
                     <div class="sign-box">
-                        <div style="color:#0b3d3b;">رائد النشاط</div>
-                        <div style="margin-top:4px;" contenteditable="true">اسم رائد النشاط</div>
-                        <div class="sign-line">التوقيع</div>
-                    </div>
-                    <div class="sign-box">
-                        <div style="color:#0b3d3b;">مدير المدرسة</div>
-                        <div style="margin-top:4px;">أ/ بندر بن هشام المسند</div>
-                        <div class="sign-line">التوقيع والختم</div>
-                    </div>
-                </div>
-            ` : `
-                <div class="a4-footer">
-                    <div class="sign-box">
-                        <div style="color:#0b3d3b;">المعلم المنفذ</div>
-                        <div style="margin-top:4px;" contenteditable="true">اسم المعلم المنفذ</div>
-                        <div class="sign-line">التوقيع</div>
-                    </div>
-                    <div class="sign-box">
-                        <div style="color:#0b3d3b;">مدير المدرسة</div>
-                        <div style="margin-top:4px;">أ/ بندر بن هشام المسند</div>
+                        <div>مدير المدرسة</div>
+                        <div style="margin-top:2px; color:#13465b;">أ/ بندر بن هشام المسند</div>
                         <div class="sign-line">التوقيع والختم</div>
                     </div>
                 </div>
             `;
 
             workspace.innerHTML = `
-                <!-- شريط التحكم العلوي للنموذج -->
+                <!-- شريط أدوات النموذج النشط -->
                 <div class="max-w-[850px] mx-auto mb-4 bento-card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
-                    <div class="flex items-center gap-2">
-                        <span class="bg-emeraldMoe-900 text-white text-xs font-black px-3 py-1.5 rounded-xl">نموذج #${form.num}</span>
-                        <span class="text-xs font-bold text-slate-600">اضغط على أي حقل داخل الورقة لتعديله مباشرة قبل الطباعة</span>
+                    <div>
+                        <span class="text-[11px] font-extrabold text-emeraldMoe-700 block">النموذج النشط رقم (${form.num}) • ${form.catLabel}</span>
+                        <h3 class="text-base sm:text-lg font-black text-emeraldMoe-950">${form.title}</h3>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="startNewReportInstance('${form.id}')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-amber-700"></i>
+                            <span>تقرير جديد (تفريغ الصور والحقول)</span>
+                        </button>
                         ${form.dynamicRows ? `
                             <button onclick="addDynamicRow('${form.id}')" class="bg-emeraldMoe-50 hover:bg-emeraldMoe-100 text-emeraldMoe-900 border border-emeraldMoe-300 text-xs font-extrabold px-3 py-2 rounded-xl transition flex items-center gap-1">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -3154,9 +3177,9 @@
                             <i data-lucide="printer" class="w-4 h-4"></i>
                             <span>طباعة التقرير (A4)</span>
                         </button>
-                        <button onclick="downloadActiveFormHTML('${form.id}')" class="bg-goldAccent-600 hover:bg-goldAccent-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                            <span>تحميل نسخة A4 (HTML)</span>
+                        <button onclick="exportActiveFormPDF('${form.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-md transition flex items-center gap-1.5">
+                            <i data-lucide="file-down" class="w-4 h-4"></i>
+                            <span>تصدير وحفظ PDF</span>
                         </button>
                     </div>
                 </div>
@@ -3343,38 +3366,103 @@
             executeMultiLayerPrint(fullHTML, cleanPaperHTML);
         }
 
-        function downloadActiveFormHTML(formId) {
+        async function generateAndSavePDF(cleanPaperHTML, fileBaseName) {
+            const overlay = document.getElementById('pdf-export-overlay');
+            const stage = document.getElementById('pdf-render-stage');
+            const safeName = String(fileBaseName || 'تقرير-رسمي').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-');
+
+            if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF || !stage) {
+                showToast('جارٍ فتح نافذة الطباعة لحفظ التقرير بصيغة PDF...');
+                const fallbackHTML = buildPrintableA4HTML(cleanPaperHTML, fileBaseName);
+                executeMultiLayerPrint(fallbackHTML, cleanPaperHTML);
+                return;
+            }
+
+            if (overlay) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+
+            try {
+                stage.innerHTML = cleanPaperHTML;
+                stage.style.opacity = '1';
+                stage.style.zIndex = '110';
+
+                const paperEl = stage.querySelector('.a4-paper') || stage.firstElementChild;
+                await new Promise(resolve => setTimeout(resolve, 260));
+
+                const canvas = await window.html2canvas(paperEl, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: false,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    scrollX: 0,
+                    scrollY: 0,
+                    windowWidth: 820
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.94);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+                const pageWidth = 210;
+                const pageHeight = 297;
+                const margin = 6;
+                const maxW = pageWidth - margin * 2;
+                const maxH = pageHeight - margin * 2;
+
+                const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+                const finalW = canvas.width * ratio;
+                const finalH = canvas.height * ratio;
+                const offsetX = (pageWidth - finalW) / 2;
+                const offsetY = margin;
+
+                pdf.addImage(imgData, 'JPEG', offsetX, offsetY, finalW, finalH, undefined, 'FAST');
+                pdf.save(`${safeName}.pdf`);
+                showToast(`تم تصدير وحفظ الملف "${safeName}.pdf" بنجاح`);
+            } catch (err) {
+                console.error('PDF export error:', err);
+                showToast('تعذر الإنشاء المباشر، تم فتح معاينة الطباعة لحفظ الملف PDF');
+                const fallbackHTML = buildPrintableA4HTML(cleanPaperHTML, fileBaseName);
+                executeMultiLayerPrint(fallbackHTML, cleanPaperHTML);
+            } finally {
+                if (stage) {
+                    stage.style.opacity = '0';
+                    stage.style.zIndex = '-9999';
+                    stage.innerHTML = '';
+                }
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('flex');
+                }
+            }
+        }
+
+        function exportActiveFormPDF(formId) {
             const sheet = document.getElementById('a4-sheet-container');
             if (!sheet) return;
             const form = FORMS_DATA.find(f => f.id === formId) || FORMS_DATA[0];
             const cleanPaperHTML = getCleanPaperSnapshot(sheet);
-            const fullHTML = buildPrintableA4HTML(cleanPaperHTML, form.title);
-            const blob = new Blob([fullHTML], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `نموذج-${form.num}-${form.title.replace(/\s+/g, '-')}.html`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-            showToast(`تم تحميل "${form.title}" بصيغة HTML جاهزة للطباعة A4`);
+            generateAndSavePDF(cleanPaperHTML, `نموذج-${form.num}-${form.title}`);
         }
 
         // =========================================================================
-        // 7. إدارة التقييم الذاتي وحساب الدرجة الموزونة والتقرير المطبوع (A4)
+        // 7. محرك التقييم الذاتي وحساب الدرجة الموزونة الرسمية (صفحة 14) وتقرير A4
         // =========================================================================
+        let resetConfirmArmed = false;
+        let resetConfirmTimer = null;
+
         function updateSelfMeta(key, value) {
             selfState.meta[key] = value;
             saveSelfLocal();
         }
 
-        function setSelfRating(criterionId, level) {
-            selfState.ratings[criterionId] = level;
+        function setSelfRating(criterionId, score) {
+            selfState.ratings[criterionId] = score;
             saveSelfLocal();
             renderSelfEvalList();
             renderCriteriaGrid();
-            showToast(`تم اعتماد التقييم (${level} من 5) وحفظه محليًا`);
         }
 
         function updateSelfNote(criterionId, value) {
@@ -3383,140 +3471,159 @@
         }
 
         function resetSelfEval() {
+            if (!resetConfirmArmed) {
+                resetConfirmArmed = true;
+                showToast('اضغط على زر "إعادة ضبط" مرة أخرى خلال 5 ثوانٍ للتأكيد');
+                clearTimeout(resetConfirmTimer);
+                resetConfirmTimer = setTimeout(() => { resetConfirmArmed = false; }, 5000);
+                return;
+            }
+            resetConfirmArmed = false;
+            clearTimeout(resetConfirmTimer);
             selfState.ratings = {};
             selfState.notes = {};
             saveSelfLocal();
             renderSelfEvalList();
             renderCriteriaGrid();
-            showToast('تمت إعادة ضبط درجات وشواهد التقييم الذاتي');
+            showToast('تمت إعادة ضبط درجات وملاحظات التقييم الذاتي بنجاح');
         }
 
-        function computeWeightedSelfMetrics() {
-            let evaluatedCount = 0;
+        function getPerformanceGradeLabel(pct) {
+            if (pct >= 90) return 'مثالي / متميز';
+            if (pct >= 80) return 'متقدم / جيد جدًا';
+            if (pct >= 70) return 'كفء / جيد';
+            if (pct >= 60) return 'مرضٍ / مقبول';
+            return 'بحاجة إلى تطوير';
+        }
+
+        function computeSelfWeightedSummary() {
+            let ratedCount = 0;
             let evaluatedWeight = 0;
-            let earnedWeightedPct = 0;
+            let weightedPct = 0;
+            let simpleSum = 0;
 
             CRITERIA_DATA.forEach(c => {
-                const s = Number(selfState.ratings[c.id] || 0);
-                if (s >= 1 && s <= 5) {
-                    evaluatedCount++;
+                const score = Number(selfState.ratings[c.id]) || 0;
+                if (score >= 1 && score <= 5) {
+                    ratedCount++;
                     evaluatedWeight += c.weight;
-                    earnedWeightedPct += (s / 5) * c.weight;
+                    weightedPct += (score / 5) * c.weight;
+                    simpleSum += score;
                 }
             });
 
-            const weightedAvg5 = evaluatedWeight > 0 ? (earnedWeightedPct / evaluatedWeight) * 5 : 0;
-            const overallAvg5 = (earnedWeightedPct / 100) * 5;
+            const weightedOutOf5 = (weightedPct / 100) * 5;
+            const simpleAvg = ratedCount > 0 ? (simpleSum / ratedCount) : 0;
+            const normalizedPct = evaluatedWeight > 0 ? (weightedPct / evaluatedWeight) * 100 : 0;
+
             return {
-                evaluatedCount,
+                ratedCount,
+                totalCount: CRITERIA_DATA.length,
                 evaluatedWeight,
-                earnedWeightedPct,
-                weightedAvg5,
-                overallAvg5
+                weightedPct,
+                weightedOutOf5,
+                simpleAvg,
+                normalizedPct,
+                gradeLabel: ratedCount > 0 ? getPerformanceGradeLabel(normalizedPct) : 'لم يبدأ التقييم'
             };
         }
 
         function updateHeroReadiness() {
-            const m = computeWeightedSelfMetrics();
-            const count = m.evaluatedCount;
-            const avg = m.weightedAvg5;
-
+            const summary = computeSelfWeightedSummary();
             const titleEl = document.getElementById('hero-readiness-title');
             const subEl = document.getElementById('hero-readiness-sub');
-            const avgEl = document.getElementById('hero-avg-badge');
+            const badgeEl = document.getElementById('hero-avg-badge');
             const ringEl = document.getElementById('hero-progress-ring');
 
-            if (avgEl) avgEl.textContent = avg.toFixed(1);
-            if (subEl) subEl.textContent = `تم تقييم ${count} من 11 عنصرًا • الدرجة الموزونة: ${m.earnedWeightedPct.toFixed(1)}% من ${m.evaluatedWeight}%`;
-
             if (titleEl) {
-                if (count === 0) titleEl.textContent = 'ابدأ التقييم الذاتي';
-                else if (avg >= 4.5) titleEl.textContent = `أداء نموذجي (${m.earnedWeightedPct.toFixed(1)}%)`;
-                else if (avg >= 3.5) titleEl.textContent = `أداء متميز (${m.earnedWeightedPct.toFixed(1)}%)`;
-                else if (avg >= 2.5) titleEl.textContent = `أداء محقق للمتطلبات (${m.earnedWeightedPct.toFixed(1)}%)`;
-                else titleEl.textContent = `يحتاج خطة تطوير (${m.earnedWeightedPct.toFixed(1)}%)`;
+                titleEl.textContent = summary.ratedCount === 0
+                    ? 'ابدأ التقييم الذاتي'
+                    : `${summary.gradeLabel} (${summary.weightedPct.toFixed(1)}%)`;
             }
-
+            if (subEl) {
+                subEl.textContent = `تم تقييم ${summary.ratedCount} من ${summary.totalCount} عنصرًا • الدرجة الموزونة ${summary.weightedPct.toFixed(1)}%`;
+            }
+            if (badgeEl) {
+                badgeEl.textContent = summary.ratedCount > 0 ? summary.weightedOutOf5.toFixed(2) : '0.0';
+            }
             if (ringEl) {
                 const circumference = 251.2;
-                const progress = count === 0 ? 0 : (avg / 5);
-                ringEl.style.strokeDashoffset = String(circumference * (1 - progress));
+                const progressRatio = Math.min(1, Math.max(0, summary.weightedPct / 100));
+                ringEl.style.strokeDashoffset = (circumference * (1 - progressRatio)).toFixed(1);
             }
         }
 
         function renderSelfEvalList() {
-            const nameEl = document.getElementById('self-name');
-            const subjEl = document.getElementById('self-subject');
-            const rankEl = document.getElementById('self-rank');
-            const periodEl = document.getElementById('self-period');
-            if (nameEl) nameEl.value = selfState.meta.name || '';
-            if (subjEl) subjEl.value = selfState.meta.subject || '';
-            if (rankEl) rankEl.value = selfState.meta.rank || 'معلم ممارس';
-            if (periodEl) periodEl.value = selfState.meta.period || 'المراجعة النصف سنوية الأولى';
+            const nameInput = document.getElementById('self-name');
+            const subjectInput = document.getElementById('self-subject');
+            const rankInput = document.getElementById('self-rank');
+            const periodInput = document.getElementById('self-period');
 
+            if (nameInput && nameInput.value !== selfState.meta.name) nameInput.value = selfState.meta.name || '';
+            if (subjectInput && subjectInput.value !== selfState.meta.subject) subjectInput.value = selfState.meta.subject || '';
+            if (rankInput) rankInput.value = selfState.meta.rank || 'معلم ممارس';
+            if (periodInput) periodInput.value = selfState.meta.period || 'المراجعة النصف سنوية الأولى';
+
+            const summary = computeSelfWeightedSummary();
             const summaryEl = document.getElementById('self-weighted-summary');
             if (summaryEl) {
-                const wm = computeWeightedSelfMetrics();
                 summaryEl.innerHTML = `
-                    <div class="bento-card p-5 border-2 border-emeraldMoe-200 bg-white grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div class="bg-slate-50 rounded-2xl p-3.5 text-center border border-slate-200">
+                    <div class="bento-card p-5 grid grid-cols-2 lg:grid-cols-4 gap-3 bg-gradient-to-l from-emeraldMoe-50 to-white border-emeraldMoe-200">
+                        <div class="bg-white rounded-xl p-3 border border-emeraldMoe-200 text-center">
                             <span class="text-[11px] font-extrabold text-slate-500 block">العناصر المقيّمة</span>
-                            <span class="text-xl font-black text-slate-900">${wm.evaluatedCount} / 11</span>
-                            <span class="text-[11px] font-bold text-emeraldMoe-700 block">وزنها: ${wm.evaluatedWeight}% من 100%</span>
+                            <span class="text-xl font-black text-emeraldMoe-900">${summary.ratedCount} / ${summary.totalCount}</span>
+                            <span class="text-[10px] font-bold text-emeraldMoe-700 block">الوزن المغطى: ${summary.evaluatedWeight}% من 100%</span>
                         </div>
-                        <div class="bg-emeraldMoe-50 rounded-2xl p-3.5 text-center border border-emeraldMoe-200">
-                            <span class="text-[11px] font-extrabold text-emeraldMoe-800 block">الدرجة الموزونة المحققة</span>
-                            <span class="text-xl font-black text-emeraldMoe-950">${wm.earnedWeightedPct.toFixed(1)}%</span>
-                            <span class="text-[11px] font-bold text-emeraldMoe-700 block">من إجمالي 100%</span>
+                        <div class="bg-white rounded-xl p-3 border border-emeraldMoe-200 text-center">
+                            <span class="text-[11px] font-extrabold text-slate-500 block">الدرجة الموزونة الكلية</span>
+                            <span class="text-xl font-black text-emeraldMoe-700">${summary.weightedPct.toFixed(1)}%</span>
+                            <span class="text-[10px] font-bold text-slate-500 block">وفق الأوزان الرسمية (ص 14)</span>
                         </div>
-                        <div class="bg-amber-50 rounded-2xl p-3.5 text-center border border-amber-200">
-                            <span class="text-[11px] font-extrabold text-amber-900 block">المتوسط الموزون (من 5)</span>
-                            <span class="text-xl font-black text-amber-950">${wm.weightedAvg5.toFixed(2)} / 5</span>
-                            <span class="text-[11px] font-bold text-goldAccent-700 block">وفق الأوزان المعتمدة</span>
+                        <div class="bg-white rounded-xl p-3 border border-emeraldMoe-200 text-center">
+                            <span class="text-[11px] font-extrabold text-slate-500 block">التقدير الموزون (من 5)</span>
+                            <span class="text-xl font-black text-emeraldMoe-900">${summary.weightedOutOf5.toFixed(2)} / 5.00</span>
+                            <span class="text-[10px] font-bold text-slate-500 block">المتوسط البسيط: ${summary.simpleAvg.toFixed(2)}</span>
                         </div>
-                        <div class="bg-sky-50 rounded-2xl p-3.5 text-center border border-sky-200">
-                            <span class="text-[11px] font-extrabold text-sky-900 block">توزيع الأوزان الرسمي (ص 14)</span>
-                            <span class="text-sm font-black text-sky-950 mt-1 block">9 عناصر × 10% = 90%</span>
-                            <span class="text-[11px] font-bold text-sky-700 block">عنصران × 5% = 10%</span>
+                        <div class="bg-emeraldMoe-900 text-white rounded-xl p-3 text-center flex flex-col justify-center">
+                            <span class="text-[11px] font-bold text-emerald-200 block">التقدير العام للأداء</span>
+                            <span class="text-base sm:text-lg font-black">${summary.gradeLabel}</span>
                         </div>
                     </div>
                 `;
             }
 
-            const container = document.getElementById('self-eval-list');
-            if (!container) return;
+            const listEl = document.getElementById('self-eval-list');
+            if (!listEl) return;
 
-            container.innerHTML = CRITERIA_DATA.map(c => {
-                const current = selfState.ratings[c.id] || 0;
-                const note = selfState.notes[c.id] || '';
-                const earnedPct = current ? ((current / 5) * c.weight).toFixed(1) : '0.0';
-                const rubricDesc = current ? (c.rubric[current] || []).join(' ') : 'اختر مستوى الإتقان (1 إلى 5) لعرض الوصف الرسمي المطابق من الدليل.';
+            listEl.innerHTML = CRITERIA_DATA.map(c => {
+                const currentScore = Number(selfState.ratings[c.id]) || 0;
+                const earnedWeight = currentScore > 0 ? ((currentScore / 5) * c.weight).toFixed(1) : '0.0';
+                const currentNote = selfState.notes[c.id] || '';
+                const rubricDesc = currentScore > 0 && c.rubric[currentScore] ? c.rubric[currentScore][0] : 'اختر مستوى الإتقان (1 إلى 5) لعرض الوصف الرسمي الحرفي من دليل وزارة التعليم.';
 
                 return `
                     <div class="bento-card p-5 space-y-3">
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                                    <span class="text-[11px] font-extrabold text-emeraldMoe-700">${c.roleGroup} • #${c.num}</span>
-                                    <span class="text-[11px] font-black bg-emeraldMoe-900 text-goldAccent-500 px-2.5 py-0.5 rounded-full">الوزن النسبي: ${c.weight}%</span>
-                                    ${current ? `<span class="text-[11px] font-extrabold bg-emeraldMoe-50 text-emeraldMoe-900 border border-emeraldMoe-200 px-2.5 py-0.5 rounded-full">المستحق: ${earnedPct}% من ${c.weight}%</span>` : ''}
+                                    <span class="text-[11px] font-extrabold bg-emeraldMoe-50 text-emeraldMoe-900 border border-emeraldMoe-200 px-2.5 py-0.5 rounded-full">#${c.num} • ${c.roleGroup}</span>
+                                    <span class="text-[11px] font-black bg-emeraldMoe-900 text-white px-2.5 py-0.5 rounded-full">الوزن: ${c.weight}%</span>
+                                    <span class="text-[11px] font-extrabold text-emeraldMoe-700">المستحق: ${earnedWeight}%</span>
                                 </div>
                                 <h3 class="text-base sm:text-lg font-black text-slate-900">${c.title}</h3>
                             </div>
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 shrink-0">
                                 ${[1, 2, 3, 4, 5].map(lvl => `
-                                    <button type="button" onclick="setSelfRating('${c.id}', ${lvl})" class="w-10 h-10 rounded-xl text-sm font-black border transition ${current === lvl ? 'bg-emeraldMoe-900 text-white border-emeraldMoe-950 shadow-md scale-105' : 'bg-slate-50 hover:bg-emeraldMoe-50 text-slate-700 border-slate-200'}">${lvl}</button>
+                                    <button type="button" onclick="setSelfRating('${c.id}', ${lvl})" class="w-10 h-10 rounded-xl text-sm font-black border transition ${currentScore === lvl ? 'bg-emeraldMoe-900 text-white border-emeraldMoe-950 shadow-md scale-105' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emeraldMoe-50 hover:border-emeraldMoe-300'}">${lvl}</button>
                                 `).join('')}
                             </div>
                         </div>
-
-                        <div class="bg-emeraldMoe-50/70 border-r-4 border-emeraldMoe-700 rounded-xl p-3 text-xs text-slate-800 leading-relaxed">
-                            <span class="font-extrabold text-emeraldMoe-900">الوصف الرسمي للمستوى المختار: </span>${rubricDesc}
+                        <div class="bg-slate-50 border-r-4 ${currentScore >= 4 ? 'border-emeraldMoe-500' : (currentScore === 3 ? 'border-slate-500' : (currentScore > 0 ? 'border-rose-500' : 'border-slate-300'))} rounded-xl px-3.5 py-2.5 text-xs text-slate-700 leading-relaxed">
+                            <span class="font-extrabold text-emeraldMoe-900">${currentScore > 0 ? `وصف المستوى (${currentScore}) الرسمي:` : 'سلم التقدير الرسمي:'}</span> ${rubricDesc}
                         </div>
-
                         <div>
-                            <label class="block text-xs font-extrabold text-slate-700 mb-1">الشواهد المتوفرة وخطة التحسين للمراجعة النصف سنوية:</label>
-                            <textarea rows="2" oninput="updateSelfNote('${c.id}', this.value)" placeholder="اكتب أبرز شواهدك لهذا العنصر (مثال: تقارير مجتمعات التعلم، تحليل نتائج الاختبار، خطة علاجية)..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none">${note}</textarea>
+                            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">الشواهد المتوفرة / خطة التحسين لهذا العنصر:</label>
+                            <input type="text" value="${String(currentNote).replace(/"/g, '&quot;')}" oninput="updateSelfNote('${c.id}', this.value)" placeholder="اذكر أبرز الشواهد المتوفرة أو الإجراء التطويري المقترح..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:ring-2 focus:ring-emeraldMoe-700 outline-none">
                         </div>
                     </div>
                 `;
@@ -3524,23 +3631,24 @@
         }
 
         function buildSelfReportPaperHTML() {
-            const m = selfState.meta;
-            const wm = computeWeightedSelfMetrics();
+            const summary = computeSelfWeightedSummary();
+            const teacherName = selfState.meta.name || '........................................';
+            const teacherSubject = selfState.meta.subject || '........................';
+            const teacherRank = selfState.meta.rank || 'معلم ممارس';
+            const reviewPeriod = selfState.meta.period || 'المراجعة النصف سنوية الأولى';
 
-            const rows = CRITERIA_DATA.map(c => {
-                const s = selfState.ratings[c.id];
-                const earned = s ? ((s / 5) * c.weight).toFixed(1) + '%' : '—';
-                const desc = s ? c.rubric[s][0] : '—';
+            const rowsHTML = CRITERIA_DATA.map(c => {
+                const score = Number(selfState.ratings[c.id]) || 0;
+                const earned = score > 0 ? ((score / 5) * c.weight).toFixed(1) + '%' : '—';
                 const note = selfState.notes[c.id] || '—';
                 return `
                     <tr>
                         <td>${c.num}</td>
-                        <td class="right"><strong>${c.title}</strong><br><span style="font-size:9.5px; color:#475569;">${c.roleGroup}</span></td>
-                        <td class="label-cell">${c.weight}%</td>
-                        <td>${s ? s + ' / 5' : '—'}</td>
-                        <td><strong>${earned}</strong></td>
-                        <td class="right">${desc}</td>
-                        <td class="right">${note}</td>
+                        <td class="right" style="font-weight:800; color:#13465b;">${c.title}</td>
+                        <td><strong>${c.weight}%</strong></td>
+                        <td><strong>${score > 0 ? score + ' / 5' : '—'}</strong></td>
+                        <td style="font-weight:800; color:#047857;">${earned}</td>
+                        <td class="right" style="font-size:10px;">${note}</td>
                     </tr>
                 `;
             }).join('');
@@ -3548,61 +3656,63 @@
             return `
                 <div class="a4-paper">
                     <div class="a4-header">
-                        <div style="text-align:right; font-size:11.5px; line-height:1.65; font-weight:700; flex:1;">
-                            المملكة العربية السعودية<br>
-                            وزارة التعليم<br>
-                            الإدارة العامة للتعليم بالمنطقة الشرقية<br>
-                            <span style="color:#fde68a; font-weight:800;">مدرسة كعب بن عمرو الثانوية</span>
+                        <div style="text-align:right; line-height:1.5; font-size:10.5px; font-weight:800;">
+                            <div>المملكة العربية السعودية • وزارة التعليم</div>
+                            <div style="color:#b7f0d3;">الإدارة العامة للتعليم بالمنطقة الشرقية</div>
+                            <div>مدرسة كعب بن عمرو الثانوية</div>
                         </div>
-                        <div style="text-align:center; flex:1;">
-                            ${getMoeLogoSVG('white', 'self_report')}
+                        <div style="text-align:center;">
+                            ${getMoeLogoSVG('white', 'self-report', 44)}
                         </div>
-                        <div style="text-align:left; font-size:11.5px; line-height:1.65; font-weight:700; flex:1;">
-                            العام الدراسي 1447هـ / 1448هـ<br>
-                            المراجعة النصف سنوية<br>
-                            الدرجة الموزونة: <strong>${wm.earnedWeightedPct.toFixed(1)}%</strong> (${wm.weightedAvg5.toFixed(2)} / 5)
+                        <div style="text-align:left; line-height:1.5; font-size:10.5px; font-weight:700; color:#d7eeeb;">
+                            <div>العام الدراسي: 1447هـ / 1448هـ</div>
+                            <div>نموذج تقييم أداء المعلم (ص 14)</div>
                         </div>
                     </div>
-                    <div class="a4-title-pill">نموذج التقييم الذاتي لأداء المعلم والمراجعة النصف سنوية</div>
+                    <div class="a4-title-pill">تقرير التقييم الذاتي وخطة المراجعة النصف سنوية للمعلم</div>
                     <div class="a4-content">
-                        <div class="grid-4" style="margin-bottom:10px;">
-                            <div class="field-box"><span class="field-label">اسم المعلم</span><div class="field-val">${m.name || '....................'}</div></div>
-                            <div class="field-box"><span class="field-label">التخصص</span><div class="field-val">${m.subject || '..............'}</div></div>
-                            <div class="field-box"><span class="field-label">الرتبة التعليمية</span><div class="field-val">${m.rank}</div></div>
-                            <div class="field-box"><span class="field-label">نطاق المراجعة</span><div class="field-val">${m.period}</div></div>
+                        <div class="grid-4" style="margin-bottom:8px;">
+                            <div class="field-box"><span class="field-label">اسم المعلم</span><div class="field-val">${teacherName}</div></div>
+                            <div class="field-box"><span class="field-label">التخصص / المادة</span><div class="field-val">${teacherSubject}</div></div>
+                            <div class="field-box"><span class="field-label">الرتبة التعليمية</span><div class="field-val">${teacherRank}</div></div>
+                            <div class="field-box"><span class="field-label">فترة المراجعة</span><div class="field-val">${reviewPeriod}</div></div>
                         </div>
                         <table class="form-table">
                             <thead>
                                 <tr>
-                                    <th style="width:4%">#</th>
-                                    <th style="width:20%">عناصر التقييم الرسمية</th>
-                                    <th style="width:8%">الوزن النسبي</th>
-                                    <th style="width:8%">سلم التقدير</th>
-                                    <th style="width:9%">المستحق</th>
-                                    <th style="width:27%">الوصف الرسمي في الدليل (ص 19–23)</th>
-                                    <th style="width:24%">الشواهد والخطة التطويرية</th>
+                                    <th style="width:5%">#</th>
+                                    <th style="width:28%">عناصر التقييم الرسمية</th>
+                                    <th style="width:10%">الوزن النسبي</th>
+                                    <th style="width:11%">التقدير (1-5)</th>
+                                    <th style="width:11%">الدرجة الموزونة</th>
+                                    <th style="width:35%">الشواهد وخطة التحسين</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                ${rows}
-                                <tr style="background:#ecfdf5;">
-                                    <td colspan="2" class="right label-cell" style="font-size:12px;">التقدير العام للأداء (وفق نموذج وزارة التعليم ص 14)</td>
-                                    <td class="label-cell"><strong>100%</strong></td>
-                                    <td class="label-cell"><strong>${wm.weightedAvg5.toFixed(2)} / 5</strong></td>
-                                    <td class="label-cell"><strong>${wm.earnedWeightedPct.toFixed(1)}%</strong></td>
-                                    <td colspan="2" class="right" style="font-size:10px; color:#334155;">* يشمل النموذج: معلم، معلم الموهوبين، معلم التربية الخاصة... وغيره بجميع التخصصات في كافة المراحل الدراسية.</td>
+                                ${rowsHTML}
+                                <tr style="background:#f0f8f7;">
+                                    <td colspan="2" class="label-cell">التقدير العام للأداء (المجموع الموزون)</td>
+                                    <td class="label-cell">100%</td>
+                                    <td class="label-cell">${summary.weightedOutOf5.toFixed(2)} / 5</td>
+                                    <td class="label-cell" style="color:#047857;">${summary.weightedPct.toFixed(1)}%</td>
+                                    <td class="label-cell">${summary.gradeLabel}</td>
                                 </tr>
                             </tbody>
                         </table>
                         <div class="a4-footer">
                             <div class="sign-box">
-                                <div style="color:#0b3d3b;">وكيل المدرسة لشؤون الطلاب</div>
-                                <div style="margin-top:4px;">أ/ حسن بن طالب آل هاشم</div>
+                                <div>المعلم</div>
+                                <div style="margin-top:2px; color:#13465b;">${teacherName}</div>
                                 <div class="sign-line">التوقيع</div>
                             </div>
                             <div class="sign-box">
-                                <div style="color:#0b3d3b;">مدير المدرسة</div>
-                                <div style="margin-top:4px;">أ/ بندر بن هشام المسند</div>
+                                <div>وكيل المدرسة لشؤون الطلاب</div>
+                                <div style="margin-top:2px; color:#13465b;">أ/ حسن بن طالب آل هاشم</div>
+                                <div class="sign-line">التوقيع</div>
+                            </div>
+                            <div class="sign-box">
+                                <div>مدير المدرسة</div>
+                                <div style="margin-top:2px; color:#13465b;">أ/ بندر بن هشام المسند</div>
                                 <div class="sign-line">التوقيع والختم</div>
                             </div>
                         </div>
@@ -3617,45 +3727,33 @@
             executeMultiLayerPrint(fullHTML, selfPaperHTML);
         }
 
-        function downloadSelfReportHTML() {
+        function exportSelfReportPDF() {
             const selfPaperHTML = buildSelfReportPaperHTML();
-            const fullHTML = buildPrintableA4HTML(selfPaperHTML, 'تقرير التقييم الذاتي للمعلم');
-            const blob = new Blob([fullHTML], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'تقرير-التقييم-الذاتي-للمعلم.html';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-            showToast('تم تحميل نسخة تقرير التقييم الذاتي الجاهزة للطباعة (HTML)');
+            generateAndSavePDF(selfPaperHTML, 'تقرير-التقييم-الذاتي-للمعلم');
         }
 
         // =========================================================================
-        // 8. التهيئة الفورية عند تحميل الصفحة (DOMContentLoaded + window.onload)
+        // 8. تهيئة المنصة الآمنة عند التحميل (Safe Bootstrap)
         // =========================================================================
+        let _platformBooted = false;
         function bootstrapPlatform() {
-            if (window._kaabBootstrapped) return;
-            window._kaabBootstrapped = true;
+            if (_platformBooted) return;
+            _platformBooted = true;
             try {
                 renderHeroLogo();
-                updateHeroReadiness();
                 renderCriteriaGrid();
-                renderFormsList();
-                openFormWorkspace(activeFormId);
-                renderSelfEvalList();
+                updateHeroReadiness();
                 refreshIcons();
             } catch (err) {
-                console.error('Initialization error:', err);
+                console.error('Platform bootstrap error:', err);
             }
         }
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', bootstrapPlatform);
-        } else {
-            bootstrapPlatform();
-        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeCriterionDrawer();
+        });
+
+        document.addEventListener('DOMContentLoaded', bootstrapPlatform);
         window.onload = bootstrapPlatform;
     </script>
 </body>
