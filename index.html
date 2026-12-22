@@ -13,28 +13,30 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            moe: {
-              dark: '#13465b',
-              teal: '#268b8c',
-              green: '#2ea36b',
-              light: '#f0f9f8',
-              soft: '#e6f5f2'
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              moe: {
+                dark: '#13465b',
+                teal: '#268b8c',
+                green: '#2ea36b',
+                light: '#f0f9f8',
+                soft: '#e6f5f2'
+              }
+            },
+            fontFamily: {
+              cairo: ['Cairo', 'Tahoma', 'Arial', 'sans-serif']
             }
-          },
-          fontFamily: {
-            cairo: ['Cairo', 'Tahoma', 'Arial', 'sans-serif']
           }
         }
-      }
-    };
+      };
+    }
   </script>
 
-  <!-- أيقونات Lucide -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- أيقونات Lucide (نسخة مثبتة وموثوقة عبر jsDelivr بدلاً من unpkg) -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <!-- مكتبات تصدير PDF (المحرك الأساسي المتصفحي + المحرك الاحتياطي + jsPDF) -->
   <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -502,6 +504,42 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- شريط تحذير فتح المنصة من داخل متصفح الواتساب أو التطبيقات -->
+  <div id="inapp-browser-banner" class="hidden bg-amber-500 text-slate-950 px-3 py-2.5 border-b-2 border-amber-700 shadow-md no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+      <div class="flex items-center gap-2">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-slate-950"></i>
+        <span>تنبيه مهم لحماية تقاريرك: أنت تفتح المنصة من داخل متصفح تطبيق (مثل واتساب). افتح الرابط في <strong>Chrome</strong> أو <strong>Safari</strong> حتى لا تختفي تقاريرك المؤرشفة لاحقًا.</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="copyPlatformUrl()" class="bg-slate-950 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">
+          نسخ رابط المنصة
+        </button>
+        <button type="button" onclick="dismissBanner('inapp-browser-banner')" class="bg-amber-600/40 hover:bg-amber-600/60 text-slate-950 text-xs font-extrabold px-2.5 py-1.5 rounded-lg">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شريط التذكير الذكي بالنسخ الاحتياطي بعد حفظ عدة تقارير -->
+  <div id="backup-reminder-banner" class="hidden bg-emerald-50 text-emerald-950 px-3 py-2 border-b border-emerald-200 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+        <span id="backup-reminder-text">لديك تقارير جديدة في الأرشيف لم تُنسخ احتياطيًا بعد. يُنصح بحفظ نسخة احتياطية آمنة (JSON) على جهازك.</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="exportFullBackupJSON()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">
+          حفظ نسخة احتياطية الآن
+        </button>
+        <button type="button" onclick="dismissBanner('backup-reminder-banner')" class="text-emerald-800 hover:bg-emerald-100 text-xs font-bold px-2 py-1.5 rounded-lg">
+          لاحقًا
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- الترويسة الرئيسية للمنصة -->
   <header class="moe-hero-bg text-white shadow-lg no-print">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4">
@@ -912,11 +950,16 @@
 
       <!-- النسخ الاحتياطي والاستعادة -->
       <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-3.5 mb-5">
-        <div class="text-xs sm:text-sm font-extrabold text-moe-dark mb-1 flex items-center gap-1.5">
-          <i data-lucide="hard-drive-download" class="w-4 h-4 text-moe-teal"></i>
-          <span>النسخ الاحتياطي ونقل بياناتك بين الجوال والكمبيوتر (JSON)</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <div class="text-xs sm:text-sm font-extrabold text-moe-dark flex items-center gap-1.5">
+            <i data-lucide="hard-drive-download" class="w-4 h-4 text-moe-teal"></i>
+            <span>النسخ الاحتياطي، صحة التخزين، واستعادة البيانات (JSON)</span>
+          </div>
+          <span id="profile-storage-badge" class="text-[10px] font-extrabold bg-white border border-teal-200 text-moe-dark px-2 py-0.5 rounded-full">جارٍ فحص التخزين...</span>
         </div>
-        <p class="text-[11px] text-slate-600 mb-2.5">يحفظ جميع بياناتك، توقيعك، تقييمك الذاتي، وأرشيف تقاريرك المصورة في ملف واحد.</p>
+        <div id="storage-health-box" class="text-[11px] text-slate-700 bg-white/80 border border-teal-100 rounded-xl p-2.5 mb-2.5 leading-relaxed">
+          يتم حفظ كل تقرير مؤرشف في سجل مستقل داخل المتصفح لحماية عملك.
+        </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="exportFullBackupJSON()" class="flex items-center gap-1.5 bg-moe-dark hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -927,6 +970,10 @@
             <span>استعادة نسخة احتياطية</span>
             <input type="file" accept=".json,application/json" class="hidden" onchange="importFullBackupJSON(event)" />
           </label>
+          <button type="button" onclick="scanAndRecoverLegacyData(true)" class="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            <span>فحص واستعادة تقارير قديمة</span>
+          </button>
         </div>
       </div>
 
@@ -946,11 +993,29 @@
             <i data-lucide="folder-archive" class="w-5 h-5 text-amber-500"></i>
             <span>أرشيف تقاريري المحفوظة</span>
           </h3>
-          <p class="text-xs text-slate-500">يمكنك حفظ عدة تقارير لنفس النموذج واسترجاعها للتعديل أو إعادة تصديرها بصيغة PDF.</p>
+          <p class="text-xs text-slate-500">يُحفظ كل تقرير في سجل مستقل آمن، ويمكنك استرجاعه للتعديل أو تصدير نسخة احتياطية كاملة.</p>
         </div>
         <button type="button" onclick="closeArchiveModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
+      </div>
+
+      <!-- شريط أدوات الحماية والاستعادة داخل الأرشيف -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4 text-moe-teal shrink-0"></i>
+          <span id="archive-storage-status">مخزن IndexedDB المستقل — جاهز</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="scanAndRecoverLegacyData(true)" class="flex items-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg transition">
+            <i data-lucide="search-check" class="w-3.5 h-3.5"></i>
+            <span>فحص واستعادة تقارير قديمة</span>
+          </button>
+          <button type="button" onclick="exportFullBackupJSON()" class="flex items-center gap-1 bg-moe-dark hover:bg-slate-800 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>نسخة احتياطية للأرشيف (JSON)</span>
+          </button>
+        </div>
       </div>
 
       <div class="mb-3">
@@ -995,123 +1060,212 @@
 
   <script>
     /* =========================================================================
-       1. البيانات الرسمية المعتمدة (المعايير الـ 11 والنماذج الـ 27)
+       1. البيانات المرجعية: المعايير الرسمية الـ 11 ومكتبة النماذج الـ 27
        ========================================================================= */
 
     const CRITERIA_DATA = [
       {
-        id: 1, title: 'أداء الواجبات الوظيفية', weight: 10, group: 'مشترك',
-        desc: 'الالتزام بالدوام الرسمي، المناوبة، حصص الانتظار، وتنفيذ التكليفات المدرسية بمهنية عالية.',
-        evidences: ['سجل الدوام الرسمي والالتزام ببداية ونهاية الحصص', 'توثيق المناوبة اليومية والإشراف الصباحي', 'سجل استثمار حصص الانتظار والمشاركات المدرسية'],
+        id: 1,
+        group: 'مشترك',
+        weight: 10,
+        title: 'أداء الواجبات الوظيفية',
+        desc: 'الالتزام بالدوام الرسمي، تنفيذ الحصص والمناوبة والإشراف الصباحي وحصص الانتظار، والمساهمة الفاعلة في البرامج والفعاليات المدرسية.',
+        evidences: [
+          'سجل الدوام والحضور والانصراف الرسمي',
+          'توثيق تنفيذ المناوبة وحصص الانتظار',
+          'تقارير المشاركة في الفعاليات والمبادرات المدرسية'
+        ],
         forms: [2, 5, 26]
       },
       {
-        id: 2, title: 'التفاعل مع المجتمع المهني', weight: 10, group: 'مشترك',
-        desc: 'المشاركة الفاعلة في مجتمعات التعلم المهني (PLC)، وتبادل الزيارات، والدروس التطبيقية، والتطوير المهني.',
-        evidences: ['محاضر اجتماعات مجتمعات التعلم المهني (PLC)', 'تقارير الدروس التطبيقية وتبادل الزيارات الصفية', 'شهادات وتقارير البرامج التدريبية وورش العمل'],
+        id: 2,
+        group: 'مشترك',
+        weight: 10,
+        title: 'التفاعل مع المجتمع المهني',
+        desc: 'المشاركة النشطة في مجتمعات التعلم المهنية (PLC)، تنفيذ الدروس التطبيقية وتبادل الزيارات الصفية، وحضور البرامج التدريبية لتطوير الأداء.',
+        evidences: [
+          'محاضر اجتماعات مجتمع التعلم المهني (PLC)',
+          'تقارير تنفيذ الدروس التطبيقية وتبادل الزيارات',
+          'شهادات وتقارير الدورات وورش العمل التطويرية'
+        ],
         forms: [1, 3, 4, 25]
       },
       {
-        id: 3, title: 'التفاعل مع أولياء الأمور', weight: 10, group: 'مشترك',
-        desc: 'التواصل المستمر والإيجابي مع أسر الطلاب وإشراكهم في دعم تعلم أبنائهم ومتابعة تقدمهم.',
-        evidences: ['سجل التواصل الإيجابي الهاتفي والإلكتروني مع أولياء الأمور', 'خطط وتقارير إشراك الأسرة في رفع التحصيل', 'محاضر اللقاءات الدورية والتقارير المرسلة للأسر'],
+        id: 3,
+        group: 'مشترك',
+        weight: 10,
+        title: 'التفاعل مع أولياء الأمور',
+        desc: 'بناء شراكة إيجابية ومستدامة مع الأسرة لمتابعة مستوى الطلاب التحصيلي والسلوكي وتزويد أولياء الأمور بالتغذية الراجعة المنتظمة.',
+        evidences: [
+          'خطة وتقرير إشراك الأسرة في دعم تعلم الأبناء',
+          'سجل التواصل الإيجابي عبر منصة مدرستي والهاتف',
+          'تقارير اللقاءات الدورية ومؤشرات استجابة الأسر'
+        ],
         forms: [6, 7]
       },
       {
-        id: 4, title: 'التنويع في استراتيجيات التدريس', weight: 10, group: 'تخصصي',
-        desc: 'توظيف استراتيجيات تدريس حديثة ومتنوعة تراعي الفروق الفردية وتنمي مهارات التفكير العليا.',
-        evidences: ['توثيق استراتيجيات التعلم النشط والصف المقلوب وحل المشكلات', 'بطاقات تفعيل التعلم التعاوني والتفكير الناقد', 'نماذج أوراق عمل متمايزة تناسب أنماط المتعلمين'],
+        id: 4,
+        group: 'أدوار ومسؤوليات',
+        weight: 10,
+        title: 'التنويع في استراتيجيات التدريس',
+        desc: 'تطبيق استراتيجيات تدريس متنوعة وتعلم نشط يراعي الفروق الفردية بين الطلاب وينمّي مهارات التفكير الناقد والإبداعي وحل المشكلات.',
+        evidences: [
+          'نماذج توثيق استراتيجيات التعلم النشط داخل الصف',
+          'تقرير التعلم التعاوني وأنشطة التفكير العليا',
+          'صور وعينات من مخرجات المجموعات الطلابية'
+        ],
         forms: [8, 9]
       },
       {
-        id: 5, title: 'تحسين نتائج المتعلمين', weight: 10, group: 'تخصصي',
-        desc: 'تصميم وتنفيذ خطط علاجية وإثرائية ومبادرات نوعية تحقق تقدمًا ملموسًا في نواتج التعلم.',
-        evidences: ['الخطط العلاجية الفردية والجماعية للطلاب دون الإتقان', 'الخطط الإثرائية للطلاب المتفوقين والموهوبين', 'تقارير المبادرات النوعية وقياس أثر التحسن الدراسي'],
+        id: 5,
+        group: 'أدوار ومسؤوليات',
+        weight: 10,
+        title: 'تحسين نتائج المتعلمين',
+        desc: 'اتخاذ إجراءات ومبادرات تعليمية فاعلة لرفع التحصيل الدراسي، وتصميم وتنفيذ الخطط العلاجية للمتعثرين والخطط الإثرائية للمتفوقين.',
+        evidences: [
+          'مبادرة نوعية لرفع نواتج التعلم والمهارات الأساسية',
+          'الخطط العلاجية الفردية والجماعية وتقارير التحسن',
+          'الخطط الإثرائية للمتفوقين والموهوبين ومخرجاتهم'
+        ],
         forms: [10, 11, 12, 13]
       },
       {
-        id: 6, title: 'إعداد وتنفيذ خطة التعلم', weight: 10, group: 'تخصصي',
-        desc: 'تخطيط الدروس وتوزيع المنهج وتنفيذ الأنشطة والمشاريع الصفية وفق الأهداف المعتمدة والجدول الزمني.',
-        evidences: ['توزيع المنهج وخطط إعداد الدروس عبر منصة مدرستي', 'تقارير تنفيذ المشاريع والأنشطة التعليمية الصفية', 'انتظام إنجاز المقرر وفق الخطة الزمنية'],
-        forms: [14, 15]
+        id: 6,
+        group: 'أدوار ومسؤوليات',
+        weight: 10,
+        title: 'إعداد وتنفيذ خطة التعلم',
+        desc: 'التخطيط المتقن للدروس وتوزيع المنهج الدراسي وتنفيذ المشاريع الصفية، وتوثيق المنجزات الفصلية بما يحقق أهداف التعلم المعتمدة.',
+        evidences: [
+          'خطة إعداد وتنفيذ الدروس والأنشطة الصفية',
+          'توثيق المشاريع والأنشطة التعليمية الصفية',
+          'التقرير الختامي لإنجازات المعلم خلال الفصل الدراسي'
+        ],
+        forms: [14, 15, 27]
       },
       {
-        id: 7, title: 'توظيف تقنيات ووسائل التعلم المناسبة', weight: 10, group: 'تخصصي',
-        desc: 'استثمار منصة مدرستي والوسائل التعليمية الرقمية والتفاعلية والمختبرات لتعزيز الفهم.',
-        evidences: ['تقرير تفعيل أدوات منصة مدرستي (واجبات، إثراءات، اختبارات)', 'توظيف السبورة التفاعلية والمحاكاة والتطبيقات الرقمية', 'استخدام المعامل والوسائل الحسية المناسبة للدرس'],
+        id: 7,
+        group: 'أدوار ومسؤوليات',
+        weight: 10,
+        title: 'توظيف تقنيات ووسائل التعلم المناسبة',
+        desc: 'دمج التقنية التعليمية والوسائل الرقمية بفاعلية (منصة مدرستي، عين الإثرائية، السبورة التفاعلية، والاختبارات الرقمية) لتعزيز الفهم والدافعية.',
+        evidences: [
+          'تقرير توظيف التقنيات والوسائل التعليمية الرقمية',
+          'لقطات شاشة لتفعيل الواجبات والإثراءات في مدرستي',
+          'أثر التوظيف التقني على مشاركة وتحصيل الطلاب'
+        ],
         forms: [16]
       },
       {
-        id: 8, title: 'تهيئة البيئة التعليمية', weight: 5, group: 'تخصصي',
-        desc: 'توفير بيئة صفية آمنة ومحفزة وجاذبة تراعي الجوانب النفسية والبدنية وتشجع المشاركة الإيجابية.',
-        evidences: ['بطاقة توثيق تهيئة الصف وتنظيم المقاعد والوسائل', 'تعزيز الأمان النفسي والتقبل والاحترام المتبادل', 'تطبيق إجراءات الأمن والسلامة الصفية والمخبرية'],
+        id: 8,
+        group: 'أدوار ومسؤوليات',
+        weight: 5,
+        title: 'تهيئة بيئة تعليمية',
+        desc: 'تنظيم بيئة صفية آمنة وجاذبة ومحفزة للتعلم تدعم التفاعل الإيجابي والعمل التعاوني وتراعي معايير الأمن والسلامة داخل القاعة الدراسية.',
+        evidences: [
+          'تقرير تهيئة البيئة الصفية الآمنة والمحفزة',
+          'صور لتنظيم المقاعد واللوحات الإرشادية والتعزيزية',
+          'جاهزية وسائل العرض وإجراءات السلامة الصفية'
+        ],
         forms: [17]
       },
       {
-        id: 9, title: 'الإدارة الصفية', weight: 5, group: 'تخصصي',
-        desc: 'ضبط الصف بفاعلية، واستثمار زمن الحصة، وتطبيق قواعد السلوك وأساليب التعزيز الإيجابي.',
-        evidences: ['سجل متابعة الانضباط الصفي وتطبيق القواعد الصفية', 'تقارير تطبيق أساليب التعزيز الإيجابي وتعديل السلوك', 'إدارة وقت الحصة وتوزيع الأدوار بين الطلاب'],
+        id: 9,
+        group: 'أدوار ومسؤوليات',
+        weight: 5,
+        title: 'الإدارة الصفية',
+        desc: 'ضبط الصف بأساليب تربوية بناءة، واستثمار زمن الحصة بالكامل، وتفعيل اتفاقية القواعد الصفية والتعزيز الإيجابي لرفع دافعية الطلاب وانضباطهم.',
+        evidences: [
+          'تقرير ممارسات الإدارة الصفية واستثمار الزمن',
+          'تقرير التعزيز الإيجابي وبرامج التحفيز السلوكي',
+          'مؤشرات الانضباط والمبادرة الطلابية داخل الحصة'
+        ],
         forms: [20, 21]
       },
       {
-        id: 10, title: 'تحليل نتائج المتعلمين وتشخيص مستوياتهم', weight: 10, group: 'تخصصي',
-        desc: 'تحليل نتائج الاختبارات إحصائيًا، وتشخيص نقاط القوة والضعف، وقياس الأثر بين الاختبار القبلي والبعدي.',
-        evidences: ['تقارير تحليل نتائج الاختبارات الدورية والنهائية بالرسوم البيانية', 'تقارير مقارنة الاختبار القبلي والبعدي ونسبة التحسن', 'تصنيف الطلاب إلى فئات الأداء لبناء الخطط التطويرية'],
+        id: 10,
+        group: 'أدوار ومسؤوليات',
+        weight: 10,
+        title: 'تحليل نتائج المتعلمين وتشخيص مستوياتهم',
+        desc: 'تطبيق التحليل الإحصائي والتربوي لنتائج الاختبارات الفترية والقبلية والبعدية لتصنيف مستويات الطلاب وتوجيه التدخلات العلاجية والإثرائية.',
+        evidences: [
+          'تقرير تحليل نتائج الاختبار والرسوم البيانية (نموذج 18)',
+          'تقرير المقارنة بين الاختبار القبلي والبعدي (نموذج 19)',
+          'الربط المباشر مع الخطط العلاجية والإثرائية'
+        ],
         forms: [18, 19]
       },
       {
-        id: 11, title: 'تنوع أساليب التقويم', weight: 10, group: 'تخصصي',
-        desc: 'استخدام أدوات تقويم متنوعة (اختبارات، مهام أدائية، ملفات إنجاز، سلالم تقدير) وتقديم تغذية راجعة بناءة.',
-        evidences: ['توثيق تنويع أدوات التقويم التكويني والختامي والرقمي', 'سجل تقييم المهام الأدائية ومشاريع وملفات إنجاز الطلاب', 'شواهد تقديم التغذية الراجعة البناءة والمستمرة للمتعلمين'],
-        forms: [22, 23, 24, 27]
+        id: 11,
+        group: 'أدوار ومسؤوليات',
+        weight: 10,
+        title: 'تنوع أساليب التقويم',
+        desc: 'استخدام أدوات تقويم متنوعة ومستمرة (تشخيصي، بنائي، مهام أدائية، ملفات إنجاز، سلالم تقدير) وتقديم تغذية راجعة بناءة لتحسين التعلم.',
+        evidences: [
+          'تقرير تنويع أساليب وأدوات التقويم الصفية',
+          'سجل تقييم المهام الأدائية وملفات إنجاز الطلاب',
+          'تقرير توظيف التغذية الراجعة البناءة وأثرها'
+        ],
+        forms: [22, 23, 24]
       }
     ];
 
     const FORM_CATEGORIES = [
-      { key: 'all', label: 'الكل (27)' },
-      { key: 'مشترك', label: 'المشتركة (1–3)' },
-      { key: 'تدريس', label: 'التدريس والخطط (4–6)' },
-      { key: 'بيئة', label: 'التقنية والبيئة والإدارة (7–9)' },
-      { key: 'تحليل', label: 'التحليل والتقويم (10–11)' }
+      { id: 'all', label: 'الكل (27)' },
+      { id: 'shared', label: 'العناصر المشتركة (9)' },
+      { id: 'teaching', label: 'التدريس والنواتج (6)' },
+      { id: 'planning', label: 'الخطة والتقنية والبيئة (5)' },
+      { id: 'assessment', label: 'الإدارة والتحليل والتقويم (7)' }
     ];
 
     const FORMS_DATA = [
-      { id: 1, criterionId: 2, cat: 'مشترك', title: 'محضر اجتماع مجتمع التعلم المهني (PLC)', type: 'plc' },
-      { id: 2, criterionId: 1, cat: 'مشترك', title: 'توثيق الالتزام بالواجبات الوظيفية والمدرسية', type: 'duties' },
-      { id: 3, criterionId: 2, cat: 'مشترك', title: 'تقرير تنفيذ درس تطبيقي / نموذجي', type: 'model_lesson' },
-      { id: 4, criterionId: 2, cat: 'مشترك', title: 'تقرير تبادل زيارات صفية بين المعلمين', type: 'peer_visit' },
-      { id: 5, criterionId: 1, cat: 'مشترك', title: 'سجل وتقرير حصة انتظار', type: 'standby' },
-      { id: 6, criterionId: 3, cat: 'مشترك', title: 'خطة وتقرير إشراك الأسرة في دعم تعلم الأبناء', type: 'family_plan' },
-      { id: 7, criterionId: 3, cat: 'مشترك', title: 'سجل التواصل الإيجابي مع أولياء الأمور', type: 'parent_log' },
-      { id: 8, criterionId: 4, cat: 'تدريس', title: 'تقرير توظيف استراتيجيات التدريس الحديثة', type: 'strategies' },
-      { id: 9, criterionId: 4, cat: 'تدريس', title: 'بطاقة تفعيل التعلم التعاوني والتفكير الناقد', type: 'coop_thinking' },
-      { id: 10, criterionId: 5, cat: 'تدريس', title: 'تقرير مبادرة تحسين نواتج التعلم', type: 'learning_initiative' },
-      { id: 11, criterionId: 5, cat: 'تدريس', title: 'خطة علاجية فردية لطالب', type: 'remedial_single' },
-      { id: 12, criterionId: 5, cat: 'تدريس', title: 'خطة علاجية جماعية للطلاب المتعثرين', type: 'remedial_group' },
-      { id: 13, criterionId: 5, cat: 'تدريس', title: 'خطة إثرائية جماعية للطلاب المتفوقين والموهوبين', type: 'enrichment_group' },
-      { id: 14, criterionId: 6, cat: 'تدريس', title: 'خطة إعداد وتنفيذ التعلم الأسبوعية / الفصلية', type: 'learning_plan' },
-      { id: 15, criterionId: 6, cat: 'تدريس', title: 'تقرير تنفيذ مشروع أو نشاط تعليمي صفي', type: 'class_project' },
-      { id: 16, criterionId: 7, cat: 'بيئة', title: 'تقرير توظيف التقنية ومنصة مدرستي والوسائل التعليمية', type: 'tech_tools' },
-      { id: 17, criterionId: 8, cat: 'بيئة', title: 'بطاقة توثيق تهيئة البيئة التعليمية الآمنة والمحفزة', type: 'env_safe' },
-      { id: 18, criterionId: 10, cat: 'تحليل', title: 'تقرير تحليل نتائج اختبار وتصنيف مستويات الطلاب', type: 'exam_analysis' },
-      { id: 19, criterionId: 10, cat: 'تحليل', title: 'تقرير مقارنة نتائج الاختبار القبلي والبعدي وقياس الأثر', type: 'pre_post_analysis' },
-      { id: 20, criterionId: 9, cat: 'بيئة', title: 'سجل متابعة الانضباط والإدارة الصفية', type: 'class_mgmt' },
-      { id: 21, criterionId: 9, cat: 'بيئة', title: 'تقرير تطبيق أساليب التعزيز الإيجابي وتعديل السلوك', type: 'behavior_boost' },
-      { id: 22, criterionId: 11, cat: 'تحليل', title: 'تقرير تنويع أدوات وأساليب التقويم التكويني والختامي', type: 'assessment_mix' },
-      { id: 23, criterionId: 11, cat: 'تحليل', title: 'سجل تقييم المهام الأدائية وملفات إنجاز الطلاب', type: 'perf_tasks' },
-      { id: 24, criterionId: 11, cat: 'تحليل', title: 'تقرير تفعيل التغذية الراجعة البناءة للمتعلمين', type: 'feedback_rep' },
-      { id: 25, criterionId: 2, cat: 'مشترك', title: 'تقرير حضور برنامج تدريبي / ورشة عمل مهنية', type: 'training_rep' },
-      { id: 26, criterionId: 1, cat: 'مشترك', title: 'تقرير المبادرات النوعية والمشاركة في الفعاليات المدرسية', type: 'school_events' },
-      { id: 27, criterionId: 11, cat: 'تحليل', title: 'التقرير الختامي الشامل لإنجازات المعلم', type: 'final_summary' }
+      { id: 1, criterionId: 2, cat: 'shared', type: 'plc', title: 'محضر اجتماع مجتمع التعلم المهني (PLC)' },
+      { id: 2, criterionId: 1, cat: 'shared', type: 'duties', title: 'سجل الالتزام بالواجبات الوظيفية والمدرسية' },
+      { id: 3, criterionId: 2, cat: 'shared', type: 'model_lesson', title: 'تقرير تنفيذ درس تطبيقي / نموذجي' },
+      { id: 4, criterionId: 2, cat: 'shared', type: 'peer_visit', title: 'تقرير تبادل الزيارات الصفية' },
+      { id: 5, criterionId: 1, cat: 'shared', type: 'standby', title: 'تقرير استثمار حصة انتظار' },
+      { id: 6, criterionId: 3, cat: 'shared', type: 'family_plan', title: 'خطة وتقرير إشراك الأسرة في دعم تعلم الأبناء' },
+      { id: 7, criterionId: 3, cat: 'shared', type: 'parent_log', title: 'سجل التواصل الإيجابي مع أولياء الأمور' },
+      { id: 8, criterionId: 4, cat: 'teaching', type: 'strategies', title: 'توثيق التنويع في استراتيجيات التدريس' },
+      { id: 9, criterionId: 4, cat: 'teaching', type: 'coop_thinking', title: 'تقرير التعلم التعاوني وتنمية مهارات التفكير' },
+      { id: 10, criterionId: 5, cat: 'teaching', type: 'learning_initiative', title: 'مبادرة تحسين نتائج المتعلمين' },
+      { id: 11, criterionId: 5, cat: 'teaching', type: 'remedial_single', title: 'خطة علاجية فردية لطالب' },
+      { id: 12, criterionId: 5, cat: 'teaching', type: 'remedial_group', title: 'خطة علاجية جماعية للطلاب المتعثرين' },
+      { id: 13, criterionId: 5, cat: 'teaching', type: 'enrichment_group', title: 'خطة إثرائية جماعية للطلاب المتفوقين' },
+      { id: 14, criterionId: 6, cat: 'planning', type: 'learning_plan', title: 'خطة إعداد وتنفيذ الدروس والأنشطة' },
+      { id: 15, criterionId: 6, cat: 'planning', type: 'class_project', title: 'توثيق مشروع / نشاط تعليمي صفي' },
+      { id: 16, criterionId: 7, cat: 'planning', type: 'tech_tools', title: 'تقرير توظيف تقنيات ووسائل التعلم' },
+      { id: 17, criterionId: 8, cat: 'planning', type: 'env_safe', title: 'تقرير تهيئة بيئة تعليمية آمنة ومحفزة' },
+      { id: 18, criterionId: 10, cat: 'assessment', type: 'exam_analysis', title: 'تقرير تحليل نتائج اختبار وتصنيف مستويات الطلاب' },
+      { id: 19, criterionId: 10, cat: 'assessment', type: 'pre_post_analysis', title: 'تقرير المقارنة بين الاختبار القبلي والبعدي' },
+      { id: 20, criterionId: 9, cat: 'assessment', type: 'class_mgmt', title: 'تقرير ممارسات الإدارة الصفية الفاعلة' },
+      { id: 21, criterionId: 9, cat: 'assessment', type: 'behavior_boost', title: 'تقرير التعزيز الإيجابي وتنمية الدافعية' },
+      { id: 22, criterionId: 11, cat: 'assessment', type: 'assessment_mix', title: 'تقرير تنويع أساليب وأدوات التقويم' },
+      { id: 23, criterionId: 11, cat: 'assessment', type: 'perf_tasks', title: 'سجل تقييم المهام الأدائية وملفات الإنجاز' },
+      { id: 24, criterionId: 11, cat: 'assessment', type: 'feedback_rep', title: 'تقرير تقديم التغذية الراجعة البناءة' },
+      { id: 25, criterionId: 2, cat: 'shared', type: 'training_rep', title: 'تقرير حضور برنامج تدريبي / ورشة عمل' },
+      { id: 26, criterionId: 1, cat: 'shared', type: 'school_events', title: 'تقرير المشاركة في الفعاليات والمبادرات المدرسية' },
+      { id: 27, criterionId: 6, cat: 'planning', type: 'final_summary', title: 'التقرير الختامي لمنجزات المعلم' }
     ];
 
     /* =========================================================================
-       2. الحالة العامة ومحرك التخزين المتقدم (IndexedDB مع احتياطي آمن)
+       2. الحالة العامة ومحرك التخزين المتقدم (IndexedDB المستقل + الحماية والاستعادة)
        ========================================================================= */
 
     const DB_NAME = 'kaab_eval_platform_db_v3';
+    const DB_VERSION = 2;
     const DB_STORE = 'kv_store';
+    const ARCHIVE_STORE = 'archive_items';
     let idbInstance = null;
+    let platformBooted = false;
+    let sigPadInitialized = false;
+    let autoSaveTimer = null;
+
+    let storageHealth = {
+      engine: 'IndexedDB',
+      persisted: false,
+      usedMB: null,
+      quotaMB: null
+    };
 
     let state = {
       profile: {
@@ -1128,76 +1282,585 @@
         extraDuty: false,
         extraDutyName: ''
       },
+      meta: {
+        unsavedArchiveOps: 0,
+        lastBackupAt: '',
+        legacyMigrated: false
+      },
       activeFormId: 1,
       activeCatFilter: 'all',
       pdfPageMode: 'single', // 'single' | 'multi'
-      drafts: {},   // { [formId]: { bodyHTML, impactRows, impactSummary, evidence: [{img, caption}, {img, caption}], f18Data, f19Data } }
-      archive: []   // [ { uid, formId, criterionId, title, dateHijri, savedAt, snapshot } ]
+      drafts: {},   // { [formId]: { bodyHTML, impact, evidence, f18Data, f19Data } }
+      archive: []   // [ { uid, formId, criterionId, title, dateHijri, savedAt, savedAtTs, snapshot } ]
     };
+
+    function safeCreateIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {}
+    }
+
+    function cancelPendingAutoSave() {
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+      }
+    }
 
     function openAppDB() {
       return new Promise((resolve) => {
+        let settled = false;
+        const finish = (db) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (db) {
+            idbInstance = db;
+            storageHealth.engine = 'IndexedDB المستقل';
+          } else {
+            idbInstance = null;
+            storageHealth.engine = 'localStorage (احتياطي)';
+          }
+          resolve(idbInstance);
+        };
+        const timer = setTimeout(() => finish(null), 2500);
         try {
-          if (!window.indexedDB) return resolve(null);
-          const req = indexedDB.open(DB_NAME, 1);
+          if (!window.indexedDB) return finish(null);
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
           req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(DB_STORE)) {
-              db.createObjectStore(DB_STORE);
-            }
+            try {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(DB_STORE)) {
+                db.createObjectStore(DB_STORE);
+              }
+              if (!db.objectStoreNames.contains(ARCHIVE_STORE)) {
+                db.createObjectStore(ARCHIVE_STORE, { keyPath: 'uid' });
+              }
+            } catch (err) {}
           };
-          req.onsuccess = (e) => {
-            idbInstance = e.target.result;
-            resolve(idbInstance);
-          };
-          req.onerror = () => resolve(null);
+          req.onsuccess = (e) => finish(e.target.result);
+          req.onerror = () => finish(null);
+          req.onblocked = () => finish(null);
         } catch (err) {
-          resolve(null);
+          finish(null);
         }
       });
     }
 
     function dbGet(key) {
       return new Promise((resolve) => {
+        let settled = false;
+        const readFallback = () => {
+          try {
+            const raw = localStorage.getItem('kaab_v3_' + key);
+            return raw ? JSON.parse(raw) : null;
+          } catch (e) {
+            return null;
+          }
+        };
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(readFallback()), 1800);
         try {
-          if (idbInstance) {
+          if (idbInstance && idbInstance.objectStoreNames.contains(DB_STORE)) {
             const tx = idbInstance.transaction(DB_STORE, 'readonly');
             const req = tx.objectStore(DB_STORE).get(key);
-            req.onsuccess = () => resolve(req.result ?? null);
-            req.onerror = () => resolve(null);
-          } else {
-            const raw = localStorage.getItem('kaab_v3_' + key);
-            resolve(raw ? JSON.parse(raw) : null);
+            req.onsuccess = () => finish(req.result ?? null);
+            req.onerror = () => finish(readFallback());
+            tx.onabort = () => finish(readFallback());
+            return;
           }
-        } catch (e) {
-          resolve(null);
-        }
+        } catch (e) {}
+        finish(readFallback());
       });
     }
 
     function dbSet(key, val) {
       return new Promise((resolve) => {
+        let settled = false;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ ok: false, error: 'TimeoutError' }), 2500);
         try {
-          if (idbInstance) {
+          if (idbInstance && idbInstance.objectStoreNames.contains(DB_STORE)) {
             const tx = idbInstance.transaction(DB_STORE, 'readwrite');
             tx.objectStore(DB_STORE).put(val, key);
-            tx.oncomplete = () => resolve(true);
-            tx.onerror = () => resolve(false);
-          } else {
-            localStorage.setItem('kaab_v3_' + key, JSON.stringify(val));
-            resolve(true);
+            tx.oncomplete = () => finish({ ok: true });
+            tx.onerror = (ev) => finish({ ok: false, error: ev?.target?.error?.name || 'WriteError' });
+            tx.onabort = (ev) => finish({ ok: false, error: ev?.target?.error?.name || 'AbortError' });
+            return;
           }
+        } catch (e) {}
+        try {
+          localStorage.setItem('kaab_v3_' + key, JSON.stringify(val));
+          finish({ ok: true });
         } catch (e) {
-          resolve(false);
+          finish({ ok: false, error: e?.name || 'QuotaExceededError' });
+        }
+      });
+    }
+
+    // قراءة جميع التقارير المؤرشفة من المخزن المستقل (سجل لكل تقرير)
+    function dbGetAllArchiveItems() {
+      return new Promise((resolve) => {
+        let settled = false;
+        const readFallback = () => {
+          try {
+            const raw = localStorage.getItem('kaab_v3_archive');
+            const list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list.filter(it => it && typeof it === 'object') : [];
+          } catch (e) {
+            return [];
+          }
+        };
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(readFallback()), 2000);
+        try {
+          if (idbInstance && idbInstance.objectStoreNames.contains(ARCHIVE_STORE)) {
+            const tx = idbInstance.transaction(ARCHIVE_STORE, 'readonly');
+            const req = tx.objectStore(ARCHIVE_STORE).getAll();
+            req.onsuccess = () => {
+              const list = Array.isArray(req.result) ? req.result.filter(it => it && typeof it === 'object') : [];
+              list.sort((a, b) => (b.savedAtTs || 0) - (a.savedAtTs || 0));
+              finish(list);
+            };
+            req.onerror = () => finish(readFallback());
+            tx.onabort = () => finish(readFallback());
+            return;
+          }
+        } catch (e) {}
+        finish(readFallback());
+      });
+    }
+
+    // حفظ تقرير واحد مستقل مع التحقق الفعلي من نجاح الكتابة ومنع الفشل الصامت
+    function dbPutArchiveItem(item) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ ok: false, error: 'TimeoutError' }), 3000);
+        try {
+          if (idbInstance && idbInstance.objectStoreNames.contains(ARCHIVE_STORE)) {
+            const tx = idbInstance.transaction(ARCHIVE_STORE, 'readwrite');
+            tx.objectStore(ARCHIVE_STORE).put(item);
+            tx.oncomplete = () => finish({ ok: true });
+            tx.onerror = (ev) => finish({ ok: false, error: ev?.target?.error?.name || 'WriteError' });
+            tx.onabort = (ev) => finish({ ok: false, error: ev?.target?.error?.name || 'QuotaExceededError' });
+            return;
+          }
+        } catch (e) {}
+        try {
+          localStorage.setItem('kaab_v3_archive', JSON.stringify(state.archive));
+          finish({ ok: true });
+        } catch (e) {
+          finish({ ok: false, error: e?.name || 'QuotaExceededError' });
+        }
+      });
+    }
+
+    function dbDeleteArchiveItem(uid) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ ok: false, error: 'TimeoutError' }), 2500);
+        try {
+          if (idbInstance && idbInstance.objectStoreNames.contains(ARCHIVE_STORE)) {
+            const tx = idbInstance.transaction(ARCHIVE_STORE, 'readwrite');
+            tx.objectStore(ARCHIVE_STORE).delete(uid);
+            tx.oncomplete = () => finish({ ok: true });
+            tx.onerror = () => finish({ ok: false });
+            tx.onabort = () => finish({ ok: false });
+            return;
+          }
+        } catch (e) {}
+        try {
+          localStorage.setItem('kaab_v3_archive', JSON.stringify(state.archive));
+          finish({ ok: true });
+        } catch (e) {
+          finish({ ok: false });
+        }
+      });
+    }
+
+    function dbReplaceAllArchiveItems(items) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ ok: false, error: 'TimeoutError' }), 4000);
+        try {
+          if (idbInstance && idbInstance.objectStoreNames.contains(ARCHIVE_STORE)) {
+            const tx = idbInstance.transaction(ARCHIVE_STORE, 'readwrite');
+            const store = tx.objectStore(ARCHIVE_STORE);
+            store.clear();
+            (items || []).forEach(it => {
+              if (it && it.uid) store.put(it);
+            });
+            tx.oncomplete = () => finish({ ok: true });
+            tx.onerror = (ev) => finish({ ok: false, error: ev?.target?.error?.name || 'WriteError' });
+            tx.onabort = (ev) => finish({ ok: false, error: ev?.target?.error?.name || 'QuotaExceededError' });
+            return;
+          }
+        } catch (e) {}
+        try {
+          localStorage.setItem('kaab_v3_archive', JSON.stringify(items || []));
+          finish({ ok: true });
+        } catch (e) {
+          finish({ ok: false, error: e?.name || 'QuotaExceededError' });
         }
       });
     }
 
     async function persistAllState() {
-      await dbSet('profile', state.profile);
-      await dbSet('selfEval', state.selfEval);
-      await dbSet('drafts', state.drafts);
-      await dbSet('archive', state.archive);
+      const r1 = await dbSet('profile', state.profile);
+      const r2 = await dbSet('selfEval', state.selfEval);
+      const r3 = await dbSet('drafts', state.drafts);
+      const r4 = await dbSet('meta', state.meta);
+      const r5 = await dbReplaceAllArchiveItems(state.archive);
+      return r1.ok && r2.ok && r3.ok && r4.ok && r5.ok;
+    }
+
+    // طلب حماية التخزين الدائم من المتصفح وفحص المساحة المستخدمة
+    async function requestPersistentStorageAndStats() {
+      try {
+        if (navigator.storage && typeof navigator.storage.persist === 'function') {
+          const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+          storageHealth.persisted = already || await navigator.storage.persist();
+        }
+        if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+          const est = await navigator.storage.estimate();
+          if (est && typeof est.usage === 'number') {
+            storageHealth.usedMB = (est.usage / (1024 * 1024)).toFixed(2);
+          }
+          if (est && typeof est.quota === 'number') {
+            storageHealth.quotaMB = Math.round(est.quota / (1024 * 1024));
+          }
+        }
+      } catch (e) {}
+      renderStorageHealthUI();
+    }
+
+    function renderStorageHealthUI() {
+      const persistLabel = storageHealth.persisted ? 'محمي من الحذف التلقائي ✓' : 'حفظ محلي نشط';
+      const usageTxt = storageHealth.usedMB !== null
+        ? `المساحة المستخدمة: ${storageHealth.usedMB} MB` + (storageHealth.quotaMB ? ` من ${storageHealth.quotaMB} MB` : '')
+        : 'سعة التخزين متاحة';
+      const lastBkp = state.meta.lastBackupAt ? `آخر نسخة احتياطية: ${state.meta.lastBackupAt}` : 'لم يتم تنزيل نسخة احتياطية بعد';
+
+      const badge = document.getElementById('profile-storage-badge');
+      if (badge) badge.textContent = `${storageHealth.engine} • ${persistLabel}`;
+
+      const box = document.getElementById('storage-health-box');
+      if (box) {
+        box.innerHTML = `
+          <div><strong>محرك التخزين:</strong> ${escapeHtml(storageHealth.engine)} (${persistLabel}) • <strong>عدد التقارير المؤرشفة:</strong> ${state.archive.length}</div>
+          <div class="text-slate-500 mt-0.5">${escapeHtml(usageTxt)} • ${escapeHtml(lastBkp)}</div>
+        `;
+      }
+
+      const archStatus = document.getElementById('archive-storage-status');
+      if (archStatus) {
+        archStatus.textContent = `${storageHealth.engine} • ${state.archive.length} تقرير محفوظ • ${usageTxt}`;
+      }
+    }
+
+    // كشف متصفحات التطبيقات (واتساب، تليجرام، إنستغرام...) وتحذير المعلم مبكرًا
+    function detectInAppBrowserAndWarn() {
+      try {
+        const ua = navigator.userAgent || '';
+        const isInApp = /WhatsApp|FBAN|FBAV|Instagram|Snapchat|Telegram|Twitter|Line|MicroMessenger|; wv\)/i.test(ua);
+        if (isInApp) {
+          const banner = document.getElementById('inapp-browser-banner');
+          if (banner) banner.classList.remove('hidden');
+        }
+      } catch (e) {}
+    }
+
+    function dismissBanner(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    async function copyPlatformUrl() {
+      const url = window.location.href;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+          showToast('تم نسخ رابط المنصة — افتح Chrome أو Safari والصقه هناك.');
+          return;
+        }
+      } catch (e) {}
+      try {
+        const inp = document.createElement('input');
+        inp.value = url;
+        document.body.appendChild(inp);
+        inp.select();
+        document.execCommand('copy');
+        document.body.removeChild(inp);
+        showToast('تم نسخ رابط المنصة — افتح Chrome أو Safari والصقه هناك.');
+      } catch (e) {
+        showToast('يرجى نسخ الرابط يدويًا من شريط العنوان في المتصفح.', 'warn');
+      }
+    }
+
+    function updateBackupReminderUI() {
+      const banner = document.getElementById('backup-reminder-banner');
+      const txt = document.getElementById('backup-reminder-text');
+      if (!banner) return;
+      const unsaved = Number(state.meta.unsavedArchiveOps || 0);
+      if (unsaved >= 3 && state.archive.length > 0) {
+        if (txt) {
+          txt.textContent = `أرشفت (${unsaved}) تقارير جديدة منذ آخر نسخة احتياطية (إجمالي أرشيفك: ${state.archive.length} تقريرًا). احفظ نسخة احتياطية (JSON) الآن لحماية جهدك.`;
+        }
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       2-ب. محرك فحص واستعادة التقارير القديمة من قواعد IndexedDB و localStorage
+       ========================================================================= */
+
+    function sanitizeUid(raw) {
+      const cleaned = String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      return cleaned || ('rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+    }
+
+    function normalizeImpactData(raw) {
+      const def = getDefaultImpactData();
+      if (!raw || typeof raw !== 'object') return def;
+      const rows = Array.isArray(raw.rows)
+        ? raw.rows.filter(r => r && typeof r === 'object').map(r => ({
+            indicator: String(r.indicator || ''),
+            level: String(r.level || ''),
+            result: String(r.result || '')
+          }))
+        : def.rows;
+      return {
+        rows: rows.length ? rows : def.rows,
+        summary: typeof raw.summary === 'string' ? raw.summary : def.summary
+      };
+    }
+
+    function normalizeEvidenceArray(raw) {
+      return [0, 1].map(idx => {
+        const slot = Array.isArray(raw) && raw[idx] && typeof raw[idx] === 'object' ? raw[idx] : null;
+        return {
+          img: slot && typeof slot.img === 'string' ? slot.img : '',
+          caption: slot && typeof slot.caption === 'string' ? slot.caption : `الشاهد المصور (${idx + 1})`
+        };
+      });
+    }
+
+    function normalizeRecoveredReport(raw, sourceLabel) {
+      if (!raw || typeof raw !== 'object') return null;
+      const hasSnapshot = raw.snapshot && typeof raw.snapshot === 'object';
+      const fid = Number(raw.formId || raw.id || 0);
+      const matchedForm = FORMS_DATA.find(f => f.id === fid);
+      const looksLikeReport = hasSnapshot || (matchedForm && (raw.bodyHTML || raw.title || raw.evidence));
+      if (!looksLikeReport) return null;
+
+      const formId = matchedForm ? matchedForm.id : (fid > 0 && fid <= 27 ? fid : 1);
+      const formMeta = FORMS_DATA.find(f => f.id === formId) || FORMS_DATA[0];
+      const baseSnap = hasSnapshot ? raw.snapshot : raw;
+      const snapshot = {
+        bodyHTML: typeof baseSnap.bodyHTML === 'string' ? baseSnap.bodyHTML : '',
+        impact: normalizeImpactData(baseSnap.impact),
+        evidence: normalizeEvidenceArray(baseSnap.evidence),
+        f18Data: baseSnap.f18Data || null,
+        f19Data: baseSnap.f19Data || null,
+        docDate: typeof baseSnap.docDate === 'string' ? baseSnap.docDate : (raw.dateHijri || getTodayHijriFormatted())
+      };
+
+      return {
+        uid: raw.uid ? sanitizeUid(raw.uid) : ('rec_' + formId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        formId: formId,
+        criterionId: Number(raw.criterionId) || formMeta.criterionId,
+        title: raw.title || formMeta.title,
+        dateHijri: raw.dateHijri || snapshot.docDate || getTodayHijriFormatted(),
+        savedAt: raw.savedAt || ('مستعاد من: ' + sourceLabel),
+        savedAtTs: Number(raw.savedAtTs) || Date.now(),
+        snapshot: JSON.parse(JSON.stringify(snapshot))
+      };
+    }
+
+    function extractCandidateReportsFromValue(val, sourceLabel, outList) {
+      if (!val || typeof val !== 'object') return;
+      if (Array.isArray(val)) {
+        val.forEach(item => {
+          const norm = normalizeRecoveredReport(item, sourceLabel);
+          if (norm) outList.push(norm);
+        });
+        return;
+      }
+      ['archive', 'reports', 'savedReports', 'items'].forEach(k => {
+        if (Array.isArray(val[k])) {
+          val[k].forEach(item => {
+            const norm = normalizeRecoveredReport(item, sourceLabel);
+            if (norm) outList.push(norm);
+          });
+        }
+      });
+      const direct = normalizeRecoveredReport(val, sourceLabel);
+      if (direct) outList.push(direct);
+    }
+
+    function readAllFromIDBDatabase(dbName) {
+      return new Promise((resolve) => {
+        const found = [];
+        let settled = false;
+        let dbRef = null;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (dbRef) {
+            try { dbRef.close(); } catch (err) {}
+          }
+          resolve(found);
+        };
+        const timer = setTimeout(finish, 1800);
+        try {
+          const req = indexedDB.open(dbName);
+          req.onsuccess = (e) => {
+            dbRef = e.target.result;
+            const storeNames = Array.from(dbRef.objectStoreNames || []);
+            if (!storeNames.length) return finish();
+            let pending = storeNames.length;
+            const finishStore = () => {
+              pending--;
+              if (pending <= 0) finish();
+            };
+            storeNames.forEach(sName => {
+              try {
+                const tx = dbRef.transaction(sName, 'readonly');
+                const getAllReq = tx.objectStore(sName).getAll();
+                getAllReq.onsuccess = () => {
+                  const rows = Array.isArray(getAllReq.result) ? getAllReq.result : [];
+                  rows.forEach(row => extractCandidateReportsFromValue(row, `${dbName}/${sName}`, found));
+                  finishStore();
+                };
+                getAllReq.onerror = finishStore;
+                tx.onabort = finishStore;
+              } catch (err) {
+                finishStore();
+              }
+            });
+          };
+          req.onerror = finish;
+          req.onblocked = finish;
+        } catch (err) {
+          finish();
+        }
+      });
+    }
+
+    async function scanAndRecoverLegacyData(manualTrigger = false) {
+      if (!manualTrigger && state.meta.legacyMigrated) return 0;
+
+      const candidates = [];
+
+      // 1) فحص مصفوفة الأرشيف القديمة داخل kv_store في قاعدة البيانات الحالية
+      try {
+        const legacyArr = await dbGet('archive');
+        if (Array.isArray(legacyArr) && legacyArr.length > 0) {
+          extractCandidateReportsFromValue(legacyArr, 'الأرشيف السابق', candidates);
+        }
+      } catch (e) {}
+
+      // 2) فحص جميع مفاتيح localStorage في هذا النطاق بحثًا عن أي تقارير محفوظة من نسخ سابقة
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || k === 'kaab_v3_profile' || k === 'kaab_v3_selfEval' || k === 'kaab_v3_meta' || k === 'kaab_v3_drafts') continue;
+          if (/kaab|archive|report|eval|form|evidence/i.test(k)) {
+            const raw = localStorage.getItem(k);
+            if (!raw || raw.length < 15) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              extractCandidateReportsFromValue(parsed, `localStorage:${k}`, candidates);
+            } catch (err) {}
+          }
+        }
+      } catch (e) {}
+
+      // 3) فحص جميع قواعد IndexedDB الموجودة فعليًا على الجهاز
+      try {
+        if (window.indexedDB && typeof indexedDB.databases === 'function') {
+          const dbs = await indexedDB.databases();
+          for (const info of dbs) {
+            if (!info || !info.name) continue;
+            if (info.name === DB_NAME) continue;
+            const fromDb = await readAllFromIDBDatabase(info.name);
+            fromDb.forEach(item => candidates.push(item));
+          }
+        }
+      } catch (e) {}
+
+      // دمج التقارير المكتشفة دون تكرار
+      const existingUids = new Set(state.archive.map(a => a.uid));
+      const existingSigs = new Set(state.archive.map(a => `${a.formId}|${a.title}|${a.savedAt}|${a.dateHijri}`));
+      let recoveredCount = 0;
+
+      for (const item of candidates) {
+        const sig = `${item.formId}|${item.title}|${item.savedAt}|${item.dateHijri}`;
+        if (existingUids.has(item.uid) || existingSigs.has(sig)) continue;
+        const putRes = await dbPutArchiveItem(item);
+        if (putRes.ok) {
+          existingUids.add(item.uid);
+          existingSigs.add(sig);
+          state.archive.push(item);
+          recoveredCount++;
+        }
+      }
+
+      if (!manualTrigger) {
+        state.meta.legacyMigrated = true;
+        await dbSet('meta', state.meta);
+      }
+
+      if (recoveredCount > 0) {
+        state.archive.sort((a, b) => (b.savedAtTs || 0) - (a.savedAtTs || 0));
+        renderHeroLogoAndHeader();
+        renderCriteriaAndReadiness();
+        renderFormsList();
+        renderArchiveModalList();
+        await requestPersistentStorageAndStats();
+        showToast(`تم فحص الجهاز واستعادة (${recoveredCount}) تقريرًا محفوظًا بنجاح!`);
+      } else if (manualTrigger) {
+        showToast('تم فحص هذا المتصفح بالكامل ولم توجد تقارير قديمة مخفية. إذا كانت التقارير في متصفح آخر (مثل واتساب أو Safari) افتح الرابط هناك.', 'warn');
+      }
+      return recoveredCount;
     }
 
     /* =========================================================================
@@ -1231,7 +1894,8 @@
     }
 
     function escapeHtml(s) {
-      return String(s || '')
+      if (s === null || s === undefined) return '';
+      return String(s)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1249,18 +1913,22 @@
         </div>
       `;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { box.innerHTML = ''; }, 3400);
+      toastTimer = setTimeout(() => { box.innerHTML = ''; }, 3600);
     }
 
     let pendingConfirmCallback = null;
     function showCustomConfirm(title, msg, onConfirm) {
-      document.getElementById('confirm-modal-title').textContent = title;
-      document.getElementById('confirm-modal-msg').textContent = msg;
-      pendingConfirmCallback = onConfirm;
+      const titleEl = document.getElementById('confirm-modal-title');
+      const msgEl = document.getElementById('confirm-modal-msg');
       const modal = document.getElementById('custom-confirm-modal');
+      const okBtn = document.getElementById('confirm-modal-ok');
+      if (!modal || !okBtn) return;
+      if (titleEl) titleEl.textContent = title;
+      if (msgEl) msgEl.textContent = msg;
+      pendingConfirmCallback = onConfirm;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('confirm-modal-ok').onclick = () => {
+      okBtn.onclick = () => {
         const cb = pendingConfirmCallback;
         closeCustomConfirm();
         if (typeof cb === 'function') cb();
@@ -1268,14 +1936,15 @@
     }
     function closeCustomConfirm() {
       const modal = document.getElementById('custom-confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
       pendingConfirmCallback = null;
     }
 
     /* =========================================================================
        4. شعار وزارة التعليم الجديد المضمون 100% ضد القص في الطباعة و PDF
-       (نقاط بألوان سداسية مباشرة بدون url(#id) + نص HTML متين غير مقصوص)
        ========================================================================= */
 
     function buildMOELogoHTML(size = 'a4') {
@@ -1284,10 +1953,8 @@
         return `<img src="${state.profile.customLogoDataUrl}" alt="شعار المدرسة" style="max-height:${h}; max-width:155px; object-fit:contain; display:block; margin:0 auto;" />`;
       }
 
-      // تدرج لوني صريح لكل نقطة من اليسار (التركواز #258A8A) إلى اليمين (الأخضر الزمردي #38A964)
-      // لا يستخدم <defs> أو url(#gradient) نهائيًا، فلا يتأثر باستنساخ DOM أو الطباعة أو PDF
       const dots = [
-        // الصف العلوي (13 نقطة تشكل قوس الكتاب المفتوح)
+        // الصف العلوي (13 نقطة)
         { x: 22,  y: 22, r: 9.2, c: '#258A8A' },
         { x: 46,  y: 26, r: 8.6, c: '#268D88' },
         { x: 69,  y: 31, r: 8.0, c: '#279085' },
@@ -1371,7 +2038,7 @@
       const counts = {};
       CRITERIA_DATA.forEach(c => { counts[c.id] = 0; });
       state.archive.forEach(item => {
-        if (counts[item.criterionId] !== undefined) counts[item.criterionId]++;
+        if (item && counts[item.criterionId] !== undefined) counts[item.criterionId]++;
       });
       return counts;
     }
@@ -1391,7 +2058,6 @@
       if (ringEl) ringEl.textContent = `${pct}%`;
       if (barEl) barEl.style.width = `${pct}%`;
 
-      // بطاقات الجاهزية السريعة الـ 11
       const pillsGrid = document.getElementById('readiness-pills-grid');
       if (pillsGrid) {
         pillsGrid.innerHTML = CRITERIA_DATA.map(c => {
@@ -1406,7 +2072,6 @@
         }).join('');
       }
 
-      // بطاقات المعايير الـ 11 التفصيلية
       const grid = document.getElementById('criteria-cards-grid');
       if (grid) {
         grid.innerHTML = CRITERIA_DATA.map(c => {
@@ -1474,6 +2139,7 @@
     }
 
     function toggleCheckPill(el) {
+      if (!el) return;
       el.classList.toggle('checked');
       const icon = el.querySelector('.pill-icon');
       if (icon) icon.textContent = el.classList.contains('checked') ? '✔' : '○';
@@ -1481,6 +2147,7 @@
     }
 
     function addCustomCheckPill(btn) {
+      if (!btn || !btn.parentElement) return;
       const wrap = btn.parentElement;
       const pill = document.createElement('span');
       pill.className = 'check-pill checked';
@@ -1493,7 +2160,7 @@
     }
 
     function addDynamicTableRow(btn, colCount) {
-      const wrap = btn.closest('.dynamic-table-section');
+      const wrap = btn ? btn.closest('.dynamic-table-section') : null;
       const tbody = wrap ? wrap.querySelector('tbody') : null;
       if (!tbody) return;
       const nextNum = tbody.querySelectorAll('tr').length + 1;
@@ -1509,7 +2176,7 @@
     }
 
     function deleteDynamicRow(btn) {
-      const tr = btn.closest('tr');
+      const tr = btn ? btn.closest('tr') : null;
       const tbody = tr ? tr.parentElement : null;
       if (!tbody || tbody.querySelectorAll('tr').length <= 1) {
         showToast('يجب الإبقاء على صف واحد على الأقل في الجدول.', 'warn');
@@ -1570,7 +2237,7 @@
             <div class="sec-title">محاور الاجتماع والتوصيات التنفيذية</div>
             ${buildEditableTable(['م', 'محور النقاش التربوي', 'التوصية / الإجراء المعتمد', 'جهة التنفيذ', 'الموعد'], [
               ['تحليل نواتج الاختبار الفتري ومهارات الحد الأدنى', 'إعداد أوراق عمل علاجية موحدة للشعبة', 'معلمو التخصص', 'الأسبوع القادم'],
-              ['تطوير استراتيجيات التعلم النشط في الدروس القادمة', 'تنفيذ درس تطبيقي وتبادل زيارات صفية', escapeHtml(teacher), 'خلال أسبوعين']
+              ['تطوير استراتيجيات التعلم النشط في الدروس القادمة', 'تنفيذ درس تطبيقي وتبادل زيارات صفية', teacher, 'خلال أسبوعين']
             ])}
           `;
 
@@ -1874,8 +2541,8 @@
     }
 
     function renderUniversalImpactAndEvidence(draft) {
-      const impact = draft.impact || getDefaultImpactData();
-      const ev = draft.evidence || getDefaultEvidenceData();
+      const impact = normalizeImpactData(draft && draft.impact);
+      const ev = normalizeEvidenceArray(draft && draft.evidence);
 
       return `
         <!-- قسم قياس الأثر الموحد -->
@@ -1915,7 +2582,7 @@
           <div class="sec-title" style="margin-top:6px;">الشواهد المصورة لتنفيذ البرنامج / التقرير</div>
           <div class="evidence-grid">
             ${[0, 1].map(idx => {
-              const slot = ev[idx] || { img: '', caption: `الشاهد المصور (${idx + 1})` };
+              const slot = ev[idx];
               return `
                 <div class="evidence-card" id="evidence-card-${idx}">
                   <div class="evidence-card-top">
@@ -1992,57 +2659,63 @@
     }
 
     /* =========================================================================
-       7. إدارة مكتبة النماذج الـ 27 ومساحة العمل والحفظ التلقائي
+       7. مكتبة النماذج الـ 27: التصنيف، القائمة، فتح مساحة العمل والحفظ التلقائي
        ========================================================================= */
 
     function renderFormCategories() {
       const box = document.getElementById('forms-cat-filters');
       if (!box) return;
-      box.innerHTML = FORM_CATEGORIES.map(c => {
-        const active = state.activeCatFilter === c.key;
+      box.innerHTML = FORM_CATEGORIES.map(cat => {
+        const active = state.activeCatFilter === cat.id;
         return `
-          <button type="button" onclick="setFormCatFilter('${c.key}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-moe-dark text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-moe-dark'}">
-            ${escapeHtml(c.label)}
+          <button type="button" onclick="setFormCatFilter('${cat.id}')" class="text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-xl border transition ${active ? 'bg-moe-teal text-white border-moe-teal shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-teal-50 hover:border-moe-teal'}">
+            ${escapeHtml(cat.label)}
           </button>
         `;
       }).join('');
     }
 
-    function setFormCatFilter(catKey) {
-      state.activeCatFilter = catKey;
+    function setFormCatFilter(catId) {
+      state.activeCatFilter = catId;
       renderFormCategories();
       renderFormsList();
     }
 
     function renderFormsList() {
-      const box = document.getElementById('forms-list-container');
-      if (!box) return;
+      const container = document.getElementById('forms-list-container');
+      if (!container) return;
       const q = (document.getElementById('forms-search-input')?.value || '').trim().toLowerCase();
-      const filtered = FORMS_DATA.filter(f => {
+
+      const archiveCountByForm = {};
+      state.archive.forEach(a => {
+        if (a && a.formId) {
+          archiveCountByForm[a.formId] = (archiveCountByForm[a.formId] || 0) + 1;
+        }
+      });
+
+      const list = FORMS_DATA.filter(f => {
         const matchCat = state.activeCatFilter === 'all' || f.cat === state.activeCatFilter;
         const crit = CRITERIA_DATA.find(c => c.id === f.criterionId);
-        const hay = `${f.id} ${f.title} ${crit ? crit.title : ''}`.toLowerCase();
+        const hay = `${f.id} ${f.title} معيار ${f.criterionId} ${crit ? crit.title : ''}`.toLowerCase();
         return matchCat && (!q || hay.includes(q));
       });
 
-      if (!filtered.length) {
-        box.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">لا توجد نماذج مطابقة للبحث.</div>`;
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 font-bold">لا توجد نماذج مطابقة للبحث.</div>`;
         return;
       }
 
-      box.innerHTML = filtered.map(f => {
+      container.innerHTML = list.map(f => {
         const isActive = f.id === state.activeFormId;
-        const hasDraft = !!state.drafts[f.id];
-        const archivedCount = state.archive.filter(a => a.formId === f.id).length;
+        const archN = archiveCountByForm[f.id] || 0;
         return `
-          <button type="button" onclick="openFormWorkspace(${f.id})" class="w-full text-right p-2.5 rounded-xl border transition flex items-start gap-2 ${isActive ? 'bg-moe-dark text-white border-moe-dark shadow' : 'bg-slate-50/70 hover:bg-teal-50 border-slate-200 text-slate-800'}">
-            <span class="w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 ${isActive ? 'bg-emerald-400 text-slate-950' : 'bg-white border border-slate-300 text-moe-dark'}">${f.id}</span>
+          <button type="button" onclick="openFormWorkspace(${f.id})" class="w-full text-right p-2.5 rounded-xl border transition flex items-start gap-2 ${isActive ? 'bg-moe-dark text-white border-moe-dark shadow' : 'bg-slate-50/70 hover:bg-teal-50 text-slate-800 border-slate-200 hover:border-moe-teal'}">
+            <span class="shrink-0 w-7 h-7 rounded-lg text-[11px] font-extrabold flex items-center justify-center ${isActive ? 'bg-emerald-400 text-slate-950' : 'bg-white border border-slate-200 text-moe-dark'}">${f.id}</span>
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold leading-snug">${escapeHtml(f.title)}</div>
-              <div class="flex items-center gap-1.5 mt-1 text-[10px] ${isActive ? 'text-teal-200' : 'text-slate-500'}">
-                <span>معيار ${f.criterionId}</span>
-                ${hasDraft ? `<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 ${isActive ? 'text-emerald-200' : 'text-emerald-700'} font-bold">مسودة</span>` : ''}
-                ${archivedCount > 0 ? `<span class="px-1.5 py-0.2 rounded bg-amber-400/25 ${isActive ? 'text-amber-200' : 'text-amber-700'} font-bold">مؤرشف (${archivedCount})</span>` : ''}
+              <div class="text-xs font-extrabold leading-snug">${escapeHtml(f.title)}</div>
+              <div class="flex items-center justify-between gap-1 mt-1">
+                <span class="text-[10px] font-semibold ${isActive ? 'text-teal-100' : 'text-slate-500'}">معيار ${f.criterionId}</span>
+                ${archN > 0 ? `<span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full ${isActive ? 'bg-amber-400 text-slate-950' : 'bg-emerald-100 text-emerald-800'}">${archN} محفوظ</span>` : ''}
               </div>
             </div>
           </button>
@@ -2051,61 +2724,80 @@
     }
 
     function openFormWorkspace(formId) {
-      // حفظ النموذج السابق إن وُجد قبل الانتقال
-      captureActiveFormToDraft(false);
+      cancelPendingAutoSave();
+      // حفظ أي تعديل أخير في النموذج المفتوح حاليًا قبل الانتقال
+      const currentSheet = document.querySelector('#active-a4-mount .a4-paper');
+      if (currentSheet && Number(currentSheet.getAttribute('data-form-id')) !== formId) {
+        captureActiveFormToDraft(true);
+      }
 
-      state.activeFormId = formId;
       const form = FORMS_DATA.find(f => f.id === formId) || FORMS_DATA[0];
-      renderFormsList();
+      state.activeFormId = form.id;
 
-      document.getElementById('ws-form-badge').textContent = `نموذج ${form.id}`;
-      document.getElementById('ws-form-title').textContent = form.title;
+      const badge = document.getElementById('ws-form-badge');
+      const title = document.getElementById('ws-form-title');
+      if (badge) badge.textContent = `نموذج ${form.id}`;
+      if (title) title.textContent = form.title;
 
-      const draft = state.drafts[form.id] || {};
-      const bodyHTML = draft.bodyHTML || getDefaultFormBodyHTML(form);
-      const today = getTodayHijriFormatted();
+      const existingDraft = (state.drafts && state.drafts[form.id] && typeof state.drafts[form.id] === 'object') ? state.drafts[form.id] : {};
+      const draft = {
+        bodyHTML: typeof existingDraft.bodyHTML === 'string' ? existingDraft.bodyHTML : '',
+        impact: normalizeImpactData(existingDraft.impact),
+        evidence: normalizeEvidenceArray(existingDraft.evidence),
+        f18Data: existingDraft.f18Data || null,
+        f19Data: existingDraft.f19Data || null,
+        docDate: typeof existingDraft.docDate === 'string' ? existingDraft.docDate : getTodayHijriFormatted()
+      };
+
+      const isAnalytics = form.type === 'exam_analysis' || form.type === 'pre_post_analysis';
+      const panel = document.getElementById('smart-analytics-panel');
+      if (panel) {
+        panel.classList.toggle('hidden', !isAnalytics);
+        if (!isAnalytics) panel.innerHTML = '';
+      }
+
+      const bodyHTML = isAnalytics
+        ? (form.type === 'exam_analysis' ? '<div id="f18-report-dynamic-root"></div>' : '<div id="f19-report-dynamic-root"></div>')
+        : (draft.bodyHTML || getDefaultFormBodyHTML(form));
 
       const mount = document.getElementById('active-a4-mount');
-      mount.innerHTML = `
-        <div id="a4-sheet-${form.id}" data-form-id="${form.id}" class="a4-paper">
-          ${buildA4HeaderHTML(`نموذج توثيق رقم (${form.id})`, draft.docDate || today)}
-          <div class="a4-title-bar">${escapeHtml(form.title)}</div>
-          <div id="active-form-body">${bodyHTML}</div>
-          ${renderUniversalImpactAndEvidence(draft)}
-          ${buildA4FooterHTML()}
-        </div>
-      `;
+      if (mount) {
+        mount.innerHTML = `
+          <div id="a4-sheet-${form.id}" class="a4-paper" data-form-id="${form.id}">
+            ${buildA4HeaderHTML(`نموذج توثيق رقم (${form.id})`, draft.docDate)}
+            <div class="a4-title-bar">${escapeHtml(form.title)}</div>
+            <div id="active-form-body">${bodyHTML}</div>
+            ${renderUniversalImpactAndEvidence(draft)}
+            ${buildA4FooterHTML()}
+          </div>
+        `;
+        const sheetEl = mount.querySelector('.a4-paper');
+        if (sheetEl) {
+          sheetEl.addEventListener('input', () => scheduleAutoSaveActiveForm());
+        }
+      }
 
-      // تفعيل لوحة التحليل الإحصائي للنموذجين 18 و 19
-      const analyticsPanel = document.getElementById('smart-analytics-panel');
       if (form.type === 'exam_analysis') {
-        analyticsPanel.classList.remove('hidden');
         renderForm18ControlPanel(draft.f18Data);
       } else if (form.type === 'pre_post_analysis') {
-        analyticsPanel.classList.remove('hidden');
         renderForm19ControlPanel(draft.f19Data);
-      } else {
-        analyticsPanel.classList.add('hidden');
-        analyticsPanel.innerHTML = '';
       }
 
-      // الاستماع لأي تعديل نصي للحفظ التلقائي
-      const sheet = document.getElementById(`a4-sheet-${form.id}`);
-      if (sheet) {
-        sheet.addEventListener('input', scheduleAutoSaveActiveForm);
-      }
+      const statusEl = document.getElementById('autosave-status');
+      if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700">✓ محفوظ تلقائيًا</span>`;
 
-      if (window.lucide) lucide.createIcons();
+      renderFormsList();
+      safeCreateIcons();
     }
 
-    let autoSaveTimer = null;
     function scheduleAutoSaveActiveForm() {
       const statusEl = document.getElementById('autosave-status');
       if (statusEl) statusEl.innerHTML = `<span class="text-amber-600">جارٍ الحفظ...</span>`;
-      clearTimeout(autoSaveTimer);
+      cancelPendingAutoSave();
       autoSaveTimer = setTimeout(() => {
+        autoSaveTimer = null;
         captureActiveFormToDraft(true);
-      }, 450);
+      }, 350);
     }
 
     function captureActiveFormToDraft(persistNow = true) {
@@ -2130,11 +2822,11 @@
         });
       }
       const impactSummary = document.getElementById('active-impact-summary')?.innerText.trim() || getDefaultImpactData().summary;
-      const existing = state.drafts[fid] || {};
-      const ev = existing.evidence || getDefaultEvidenceData();
+      const existing = (state.drafts && state.drafts[fid] && typeof state.drafts[fid] === 'object') ? state.drafts[fid] : {};
+      const ev = normalizeEvidenceArray(existing.evidence);
       const updatedEv = [0, 1].map(idx => ({
-        img: (ev[idx] && ev[idx].img) || '',
-        caption: document.getElementById(`evidence-caption-${idx}`)?.innerText.trim() || (ev[idx]?.caption || `الشاهد المصور (${idx + 1})`)
+        img: ev[idx].img || '',
+        caption: document.getElementById(`evidence-caption-${idx}`)?.innerText.trim() || ev[idx].caption
       }));
 
       const draftObj = {
@@ -2143,14 +2835,19 @@
         evidence: updatedEv,
         f18Data: existing.f18Data || null,
         f19Data: existing.f19Data || null,
-        docDate: getTodayHijriFormatted()
+        docDate: existing.docDate || getTodayHijriFormatted()
       };
 
+      if (!state.drafts || typeof state.drafts !== 'object') state.drafts = {};
       state.drafts[fid] = draftObj;
       if (persistNow) {
-        dbSet('drafts', state.drafts).then(() => {
+        dbSet('drafts', state.drafts).then((res) => {
           const statusEl = document.getElementById('autosave-status');
-          if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700">✓ محفوظ تلقائيًا</span>`;
+          if (statusEl) {
+            statusEl.innerHTML = res.ok
+              ? `<span class="text-emerald-700">✓ محفوظ تلقائيًا</span>`
+              : `<span class="text-rose-600">⚠ تعذر الحفظ التلقائي</span>`;
+          }
         });
       }
       return draftObj;
@@ -2168,9 +2865,10 @@
           img.onload = () => {
             const scale = Math.min(1, maxW / img.width);
             const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
             const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Canvas context unavailable'));
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -2187,16 +2885,24 @@
     async function handleEvidenceUpload(event, slotIdx) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      const fid = state.activeFormId;
       try {
         const compressed = await compressImageFile(file, 880, 0.82);
-        const fid = state.activeFormId;
-        captureActiveFormToDraft(false);
-        if (!state.drafts[fid]) state.drafts[fid] = {};
-        if (!state.drafts[fid].evidence) state.drafts[fid].evidence = getDefaultEvidenceData();
+        if (state.activeFormId === fid) {
+          captureActiveFormToDraft(false);
+        }
+        if (!state.drafts[fid] || typeof state.drafts[fid] !== 'object') state.drafts[fid] = {};
+        state.drafts[fid].evidence = normalizeEvidenceArray(state.drafts[fid].evidence);
         state.drafts[fid].evidence[slotIdx].img = compressed;
-        await dbSet('drafts', state.drafts);
-        refreshEvidenceSlotUI(slotIdx, state.drafts[fid].evidence[slotIdx]);
-        showToast(`تم إدراج الشاهد المصور (${slotIdx + 1}) بنجاح.`);
+        const res = await dbSet('drafts', state.drafts);
+        if (state.activeFormId === fid) {
+          refreshEvidenceSlotUI(slotIdx, state.drafts[fid].evidence[slotIdx]);
+        }
+        if (res.ok) {
+          showToast(`تم إدراج الشاهد المصور (${slotIdx + 1}) بنجاح.`);
+        } else {
+          showToast('أُدرجت الصورة لكن تعذر حفظها في الذاكرة المحلية — يُنصح بتصدير PDF أو نسخة احتياطية فورًا.', 'warn');
+        }
       } catch (err) {
         showToast('تعذر قراءة الصورة، يرجى اختيار صورة بصيغة JPG أو PNG.', 'error');
       } finally {
@@ -2206,7 +2912,8 @@
 
     async function removeEvidenceImage(slotIdx) {
       const fid = state.activeFormId;
-      if (!state.drafts[fid] || !state.drafts[fid].evidence) return;
+      if (!state.drafts[fid]) return;
+      state.drafts[fid].evidence = normalizeEvidenceArray(state.drafts[fid].evidence);
       state.drafts[fid].evidence[slotIdx].img = '';
       await dbSet('drafts', state.drafts);
       refreshEvidenceSlotUI(slotIdx, state.drafts[fid].evidence[slotIdx]);
@@ -2221,9 +2928,9 @@
         topActions.innerHTML = `
           <label class="cursor-pointer bg-moe-teal hover:bg-moe-dark text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
             ${slotData.img ? 'تغيير' : 'إضافة صورة'}
-            <input type="file" accept="image/*" class="hidden" onchange="handleEvidenceUpload(event, ${slotIdx})" />
+            <input type="file" accept="image/*" class="hidden" onchange="handleEvidenceUpload(event, ${idxArg(slotIdx)})" />
           </label>
-          ${slotData.img ? `<button type="button" onclick="removeEvidenceImage(${slotIdx})" class="bg-rose-500 hover:bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">حذف</button>` : ''}
+          ${slotData.img ? `<button type="button" onclick="removeEvidenceImage(${idxArg(slotIdx)})" class="bg-rose-500 hover:bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">حذف</button>` : ''}
         `;
       }
       const frame = document.getElementById(`evidence-frame-${slotIdx}`);
@@ -2233,9 +2940,13 @@
           : `<label class="evidence-placeholder no-print">
                <div style="font-weight:700;margin-bottom:2px;">📷 اضغط لإرفاق الصورة (${slotIdx + 1})</div>
                <div style="font-size:9.5px;">ضغط تلقائي وجودة عالية للطباعة</div>
-               <input type="file" accept="image/*" class="hidden" onchange="handleEvidenceUpload(event, ${slotIdx})" />
+               <input type="file" accept="image/*" class="hidden" onchange="handleEvidenceUpload(event, ${idxArg(slotIdx)})" />
              </label>`;
       }
+    }
+
+    function idxArg(n) {
+      return Number(n) === 1 ? 1 : 0;
     }
 
     function confirmResetActiveForm() {
@@ -2244,6 +2955,7 @@
         'إنشاء تقرير جديد (تفريغ الصور والحقول)',
         `سيتم تفريغ الحقول والصور الحالية في "${form?.title || ''}" للبدء بتقرير جديد نظيف تمامًا. (التقارير التي حفظتها في الأرشيف لن تتأثر).`,
         async () => {
+          cancelPendingAutoSave();
           delete state.drafts[state.activeFormId];
           await dbSet('drafts', state.drafts);
           openFormWorkspace(state.activeFormId);
@@ -2253,10 +2965,11 @@
     }
 
     /* =========================================================================
-       9. أرشيف «تقاريري المحفوظة» (حفظ عدة تقارير لنفس النموذج واسترجاعها)
+       9. أرشيف «تقاريري المحفوظة» (سجل مستقل لكل تقرير مع تحقق فعلي واستعادة)
        ========================================================================= */
 
     async function saveCurrentFormToArchive() {
+      cancelPendingAutoSave();
       const draft = captureActiveFormToDraft(true);
       const form = FORMS_DATA.find(f => f.id === state.activeFormId);
       if (!draft || !form) return;
@@ -2268,58 +2981,88 @@
         title: form.title,
         dateHijri: getTodayHijriFormatted(),
         savedAt: new Date().toLocaleString('ar-SA'),
+        savedAtTs: Date.now(),
         snapshot: JSON.parse(JSON.stringify(draft))
       };
 
       state.archive.unshift(entry);
-      await dbSet('archive', state.archive);
+      const writeRes = await dbPutArchiveItem(entry);
+
+      if (!writeRes.ok) {
+        state.archive.shift();
+        showCustomConfirm(
+          'تعذر الحفظ في ذاكرة المتصفح (الذاكرة ممتلئة أو محظورة)',
+          'لم يتمكن المتصفح من حفظ التقرير محليًا (ربما بسبب التصفح الخفي أو امتلاء السعة). هل تريد تنزيل نسخة احتياطية JSON الآن لحماية جميع تقاريرك؟',
+          () => exportFullBackupJSON()
+        );
+        return;
+      }
+
+      state.meta.unsavedArchiveOps = Number(state.meta.unsavedArchiveOps || 0) + 1;
+      await dbSet('meta', state.meta);
+
       renderHeroLogoAndHeader();
       renderCriteriaAndReadiness();
       renderFormsList();
-      showToast(`تم حفظ "${form.title}" في أرشيفك وتحديث جاهزية المعيار (${form.criterionId})!`);
+      updateBackupReminderUI();
+      requestPersistentStorageAndStats();
+      showToast(`تم حفظ "${form.title}" في سجل مستقل بأرشيفك (إجمالي الأرشيف: ${state.archive.length})!`);
     }
 
     function openArchiveModal() {
       const modal = document.getElementById('archive-modal');
+      if (!modal) return;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       renderArchiveModalList();
-      if (window.lucide) lucide.createIcons();
+      requestPersistentStorageAndStats();
+      safeCreateIcons();
     }
 
     function closeArchiveModal() {
       const modal = document.getElementById('archive-modal');
+      if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
     function renderArchiveModalList() {
       const box = document.getElementById('archive-list-body');
+      if (!box) return;
       const q = (document.getElementById('archive-search-input')?.value || '').trim().toLowerCase();
       const items = state.archive.filter(a => {
-        const hay = `${a.title} معيار ${a.criterionId} ${a.dateHijri}`.toLowerCase();
+        if (!a || typeof a !== 'object') return false;
+        const hay = `${a.title || ''} معيار ${a.criterionId || ''} ${a.dateHijri || ''}`.toLowerCase();
         return !q || hay.includes(q);
       });
 
       if (!items.length) {
         box.innerHTML = `
-          <div class="text-center py-10 text-slate-400">
+          <div class="text-center py-8 px-4 text-slate-400">
             <div class="text-3xl mb-2">📂</div>
-            <div class="text-sm font-bold text-slate-600">لا توجد تقارير محفوظة في الأرشيف بعد</div>
-            <div class="text-xs mt-1">افتح أي نموذج من المكتبة واضغط زر «حفظ في أرشيفي» لإضافته هنا.</div>
+            <div class="text-sm font-bold text-slate-700">لا توجد تقارير محفوظة في أرشيف هذا المتصفح بعد</div>
+            <div class="text-xs mt-1 leading-relaxed">
+              افتح أي نموذج واضغط «حفظ في أرشيفي». وإذا سبق وأرشفت تقارير على نسخة قديمة، اضغط زر <strong>«فحص واستعادة تقارير قديمة»</strong> بالأعلى.
+            </div>
+            <div class="mt-3 text-[11px] bg-amber-50 text-amber-900 border border-amber-200 rounded-xl p-2.5 max-w-md mx-auto">
+              تذكير: لكل متصفح ذاكرة مستقلة — إذا حفظت تقاريرك سابقًا من داخل واتساب أو Safari أو Chrome فافتح الرابط من نفس المتصفح وصدّر نسخة احتياطية JSON.
+            </div>
           </div>
         `;
         return;
       }
 
       box.innerHTML = items.map(item => {
-        const imgCount = (item.snapshot?.evidence || []).filter(e => e && e.img).length;
+        const imgCount = Array.isArray(item.snapshot?.evidence)
+          ? item.snapshot.evidence.filter(e => e && e.img).length
+          : 0;
+        const safeUid = escapeHtml(item.uid);
         return `
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 hover:border-moe-teal transition">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="bg-moe-dark text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md">نموذج ${item.formId}</span>
-                <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-md">معيار ${item.criterionId}</span>
+                <span class="bg-moe-dark text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md">نموذج ${escapeHtml(item.formId)}</span>
+                <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-md">معيار ${escapeHtml(item.criterionId)}</span>
                 <span class="text-xs sm:text-sm font-extrabold text-slate-800">${escapeHtml(item.title)}</span>
               </div>
               <div class="text-[11px] text-slate-500 mt-1">
@@ -2327,8 +3070,8 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="loadArchivedReport('${item.uid}')" class="bg-moe-teal hover:bg-moe-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg">فتح وتعديل</button>
-              <button type="button" onclick="deleteArchivedReport('${item.uid}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">حذف</button>
+              <button type="button" data-uid="${safeUid}" onclick="loadArchivedReport(this.dataset.uid)" class="bg-moe-teal hover:bg-moe-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg">فتح وتعديل</button>
+              <button type="button" data-uid="${safeUid}" onclick="deleteArchivedReport(this.dataset.uid)" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">حذف</button>
             </div>
           </div>
         `;
@@ -2336,8 +3079,9 @@
     }
 
     async function loadArchivedReport(uid) {
-      const item = state.archive.find(a => a.uid === uid);
-      if (!item) return;
+      const item = state.archive.find(a => a && String(a.uid) === String(uid));
+      if (!item || !item.snapshot) return;
+      cancelPendingAutoSave();
       state.drafts[item.formId] = JSON.parse(JSON.stringify(item.snapshot));
       await dbSet('drafts', state.drafts);
       closeArchiveModal();
@@ -2348,12 +3092,13 @@
 
     function deleteArchivedReport(uid) {
       showCustomConfirm('حذف تقرير من الأرشيف', 'هل تريد حذف هذا التقرير المحفوظ من الأرشيف نهائيًا؟', async () => {
-        state.archive = state.archive.filter(a => a.uid !== uid);
-        await dbSet('archive', state.archive);
+        state.archive = state.archive.filter(a => a && String(a.uid) !== String(uid));
+        await dbDeleteArchiveItem(uid);
         renderArchiveModalList();
         renderHeroLogoAndHeader();
         renderCriteriaAndReadiness();
         renderFormsList();
+        requestPersistentStorageAndStats();
         showToast('تم حذف التقرير من الأرشيف.');
       });
     }
@@ -2445,6 +3190,7 @@
 
     function renderForm18ControlPanel(saved) {
       const panel = document.getElementById('smart-analytics-panel');
+      if (!panel) return;
       const data = saved || {
         maxScore: 20,
         examTitle: 'اختبار فتري',
@@ -2479,7 +3225,6 @@
             <label class="block text-[11px] font-bold text-slate-600 mb-1">الصق أسماء الطلاب والدرجات من نور أو إكسل (أو الدرجات فقط):</label>
             <textarea id="f18-raw-input" rows="3" oninput="updateForm18Report()" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-moe-teal">${escapeHtml(data.rawScores)}</textarea>
           </div>
-          <!-- شريط الربط الذكي بالخطط 12 و 13 -->
           <div id="f18-smart-bridge" class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></div>
         </div>
       `;
@@ -2493,8 +3238,7 @@
       const records = parseStudentRecordsText(rawScores, maxScore);
       const st = computeStats(records, maxScore);
 
-      // حفظ بيانات المحرك في المسودة
-      if (!state.drafts[18]) state.drafts[18] = {};
+      if (!state.drafts[18] || typeof state.drafts[18] !== 'object') state.drafts[18] = {};
       state.drafts[18].f18Data = { maxScore, examTitle, rawScores };
 
       const root = document.getElementById('f18-report-dynamic-root');
@@ -2502,6 +3246,7 @@
       if (!root) return;
 
       if (!st) {
+        window.__lastAnalyticsStudents = null;
         root.innerHTML = `<div class="field-box text-center text-xs text-rose-600">يرجى إدخال درجات صحيحة (بين 0 و ${maxScore}) في لوحة التحليل أعلاه.</div>`;
         if (bridge) bridge.innerHTML = `<span class="text-xs text-slate-500">أدخل الدرجات لتفعيل التوليد التلقائي للخطط العلاجية والإثرائية.</span>`;
         return;
@@ -2599,6 +3344,7 @@
 
     function renderForm19ControlPanel(saved) {
       const panel = document.getElementById('smart-analytics-panel');
+      if (!panel) return;
       const data = saved || {
         maxScore: 20,
         preScores: 'أحمد العتيبي 13\nخالد الدوسري 12\nسعد القحطاني 11\nفيصل الحربي 10\nعمر الزهراني 9\nياسر الشهري 8\nنواف الشمري 14\nماجد العنزي 7',
@@ -2653,7 +3399,7 @@
       const preSt = computeStats(preRec, maxScore);
       const postSt = computeStats(postRec, maxScore);
 
-      if (!state.drafts[19]) state.drafts[19] = {};
+      if (!state.drafts[19] || typeof state.drafts[19] !== 'object') state.drafts[19] = {};
       state.drafts[19].f19Data = { maxScore, preScores, postScores };
 
       const root = document.getElementById('f19-report-dynamic-root');
@@ -2661,7 +3407,9 @@
       if (!root) return;
 
       if (!preSt || !postSt) {
+        window.__lastAnalyticsStudents = null;
         root.innerHTML = `<div class="field-box text-center text-xs text-rose-600">يرجى إدخال درجات صحيحة لكل من الاختبار القبلي والبعدي.</div>`;
+        if (bridge) bridge.innerHTML = `<span class="text-xs text-slate-500">أدخل درجات القبلي والبعدي لتفعيل التوليد التلقائي للخطط العلاجية والإثرائية.</span>`;
         return;
       }
 
@@ -2737,6 +3485,7 @@
           showToast('تم استيراد درجات الطلاب من الملف بنجاح.');
         }
       };
+      reader.onerror = () => showToast('تعذر قراءة الملف.', 'error');
       reader.readAsText(file, 'UTF-8');
       event.target.value = '';
     }
@@ -2750,6 +3499,7 @@
         return;
       }
 
+      cancelPendingAutoSave();
       const teacher = state.profile.teacherName || 'اسم المعلم المنفذ';
       const subj = state.profile.subject || 'التخصص / المادة';
       const grade = state.profile.grade || 'الصف / الفصل';
@@ -2805,6 +3555,9 @@
     function renderSelfEvalSection() {
       const tbody = document.getElementById('self-eval-rows');
       if (!tbody) return;
+      if (!state.selfEval.scores || typeof state.selfEval.scores !== 'object') {
+        state.selfEval.scores = {};
+      }
 
       const extraToggle = document.getElementById('self-extra-duty-toggle');
       const extraInput = document.getElementById('self-extra-duty-name');
@@ -2843,23 +3596,31 @@
       const pct = (totalWeighted / 5) * 100;
       const label = getRatingLabel(totalWeighted);
 
-      document.getElementById('self-weighted-score').textContent = totalWeighted.toFixed(2);
-      document.getElementById('self-percent-score').textContent = `${pct.toFixed(1)}%`;
-      document.getElementById('self-rating-label').textContent = label;
+      const wsEl = document.getElementById('self-weighted-score');
+      const psEl = document.getElementById('self-percent-score');
+      const rlEl = document.getElementById('self-rating-label');
+      if (wsEl) wsEl.textContent = totalWeighted.toFixed(2);
+      if (psEl) psEl.textContent = `${pct.toFixed(1)}%`;
+      if (rlEl) rlEl.textContent = label;
 
       renderSelfEvalA4Preview(totalWeighted, pct, label);
     }
 
     function setSelfScore(criterionId, val) {
+      if (!state.selfEval.scores || typeof state.selfEval.scores !== 'object') {
+        state.selfEval.scores = {};
+      }
       state.selfEval.scores[criterionId] = val;
       saveSelfLocal();
       renderSelfEvalSection();
     }
 
     function onSelfExtraDutyToggle() {
-      const checked = document.getElementById('self-extra-duty-toggle').checked;
+      const toggle = document.getElementById('self-extra-duty-toggle');
+      const inp = document.getElementById('self-extra-duty-name');
+      const checked = !!(toggle && toggle.checked);
       state.selfEval.extraDuty = checked;
-      document.getElementById('self-extra-duty-name').classList.toggle('hidden', !checked);
+      if (inp) inp.classList.toggle('hidden', !checked);
       saveSelfLocal();
       renderSelfEvalSection();
     }
@@ -2946,7 +3707,6 @@
       clone.querySelectorAll('.no-print').forEach(el => el.remove());
       clone.querySelectorAll('.check-pill:not(.checked)').forEach(el => el.remove());
       clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
-      // إخفاء نص المكان الفارغ للصور إن لم تُرفع صورة مع إبقاء إطار نظيف
       clone.querySelectorAll('.evidence-placeholder').forEach(el => {
         el.innerHTML = '<div style="color:#94a3b8;font-size:10px;">— لا توجد صورة مرفقة —</div>';
         el.style.border = '1px dashed #cbd5e1';
@@ -2960,7 +3720,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>${escapeHtml(docTitle)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
   <style>
     @page { size: A4 portrait; margin: 6mm 8mm; }
     * { box-sizing: border-box; letter-spacing: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -3022,12 +3782,16 @@
       }
     }
     window.onload = function() {
+      var printed = false;
       var done = function() {
+        if (printed) return;
+        printed = true;
         fitPaperToOnePage();
         setTimeout(function() { window.print(); }, 250);
       };
+      setTimeout(done, 1200);
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(done);
+        document.fonts.ready.then(done).catch(done);
       } else {
         done();
       }
@@ -3040,24 +3804,30 @@
     function openPrintWindow(fullHTML) {
       try {
         const w = window.open('', '_blank', 'width=900,height=1050');
-        if (w) {
+        if (w && w.document) {
           w.document.open();
           w.document.write(fullHTML);
           w.document.close();
           return;
         }
       } catch (e) {}
-      // احتياطي عبر iframe مخفي إذا حُظرت النوافذ المنبثقة
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '-9999px';
-      iframe.style.width = '820px';
-      iframe.style.height = '1120px';
-      document.body.appendChild(iframe);
-      iframe.contentDocument.open();
-      iframe.contentDocument.write(fullHTML);
-      iframe.contentDocument.close();
-      setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 12000);
+      try {
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '-9999px';
+        iframe.style.width = '820px';
+        iframe.style.height = '1120px';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+        if (doc) {
+          doc.open();
+          doc.write(fullHTML);
+          doc.close();
+        }
+        setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 12000);
+      } catch (e) {
+        showToast('تعذر فتح نافذة الطباعة من داخل هذا المتصفح — يرجى فتح المنصة في Chrome أو Safari.', 'error');
+      }
     }
 
     function printActiveFormA4() {
@@ -3087,12 +3857,17 @@
         return;
       }
 
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
 
       try {
         if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
+          await Promise.race([
+            document.fonts.ready.catch(() => {}),
+            new Promise(r => setTimeout(r, 1500))
+          ]);
         }
         stage.innerHTML = cleanPaperHTML;
         stage.style.left = '0';
@@ -3101,52 +3876,71 @@
         stage.style.opacity = '1';
 
         const paperEl = stage.querySelector('.a4-paper') || stage.firstElementChild;
+        if (!paperEl) throw new Error('Missing paper element');
+
         paperEl.style.width = '794px';
         paperEl.style.minWidth = '794px';
         paperEl.style.margin = '0';
         paperEl.style.boxShadow = 'none';
         paperEl.style.overflow = 'visible';
 
-        // منع ظهور أشرطة التمرير أو اقتصاص صفوف الجداول أثناء التصوير
         paperEl.querySelectorAll('.table-scroll-wrap, .dynamic-table-section').forEach(el => {
           el.style.overflow = 'visible';
         });
 
-        // انتظار اكتمال فك تشفير جميع الصور (الشواهد والتوقيع) قبل التصوير
         const imgs = Array.from(paperEl.querySelectorAll('img'));
-        await Promise.all(imgs.map(img => {
-          if (img.complete) return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-          return new Promise(res => {
-            img.onload = res;
-            img.onerror = res;
-          });
-        }));
+        await Promise.all(imgs.map(img => new Promise(res => {
+          const timer = setTimeout(res, 2500);
+          const done = () => { clearTimeout(timer); res(); };
+          if (img.complete) {
+            if (img.decode) {
+              img.decode().then(done).catch(done);
+            } else {
+              done();
+            }
+          } else {
+            img.onload = done;
+            img.onerror = done;
+          }
+        })));
 
         await new Promise(r => setTimeout(r, 220));
 
+        const targetH = Math.max(400, (paperEl.scrollHeight || 1000) + 12);
+        const safeRatio = Math.max(1, Math.min(2.5, Math.sqrt(14000000 / (794 * targetH))));
+
         let canvas = null;
-        // المحرك الأساسي: html-to-image بدقة فائقة بدون إعادة تحميل الخطوط (cacheBust: false)
         if (window.htmlToImage && typeof window.htmlToImage.toCanvas === 'function') {
           try {
             canvas = await window.htmlToImage.toCanvas(paperEl, {
-              pixelRatio: 2.5,
+              pixelRatio: safeRatio,
               backgroundColor: '#ffffff',
               cacheBust: false,
               width: 794,
-              height: paperEl.scrollHeight + 12
+              height: targetH
             });
-          } catch (e) {
-            canvas = null;
+          } catch (e1) {
+            try {
+              canvas = await window.htmlToImage.toCanvas(paperEl, {
+                pixelRatio: Math.min(2, safeRatio),
+                backgroundColor: '#ffffff',
+                cacheBust: false,
+                skipFonts: true,
+                width: 794,
+                height: targetH
+              });
+            } catch (e2) {
+              canvas = null;
+            }
           }
         }
 
-        // المحرك الاحتياطي: html2canvas بدقة عالية مع إصلاح خط الأساس العربي
         if (!canvas && window.html2canvas) {
           paperEl.classList.add('pdf-export-capturing');
           canvas = await window.html2canvas(paperEl, {
-            scale: 2.5,
+            scale: safeRatio,
             useCORS: true,
-            allowTaint: true,
+            allowTaint: false,
             backgroundColor: '#ffffff',
             scrollX: 0,
             scrollY: 0,
@@ -3155,7 +3949,9 @@
           });
         }
 
-        if (!canvas) throw new Error('PDF canvas capture failed');
+        if (!canvas || canvas.width === 0 || canvas.height === 0) {
+          throw new Error('PDF canvas capture failed');
+        }
 
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -3176,6 +3972,7 @@
             sliceCanvas.width = canvas.width;
             sliceCanvas.height = h;
             const sCtx = sliceCanvas.getContext('2d');
+            if (!sCtx) throw new Error('Canvas 2D context unavailable');
             sCtx.fillStyle = '#ffffff';
             sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
             sCtx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
@@ -3189,7 +3986,6 @@
           pdf.save(`${safeName}.pdf`);
           showToast(`تم تصدير "${safeName}.pdf" (${pageIdx} ${pageIdx > 1 ? 'صفحات' : 'صفحة'} A4) بنجاح!`);
         } else {
-          // ملاءمة ذكية في صفحة A4 واحدة متكاملة بجودة PNG فائقة الوضوح
           const imgRatio = canvas.width / canvas.height;
           let drawW = maxW;
           let drawH = drawW / imgRatio;
@@ -3209,8 +4005,12 @@
       } finally {
         stage.innerHTML = '';
         stage.style.left = '-10000px';
-        overlay.classList.add('hidden');
-        overlay.classList.remove('flex');
+        stage.style.top = '0';
+        stage.style.zIndex = '-1';
+        if (overlay) {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+        }
       }
     }
 
@@ -3238,8 +4038,10 @@
 
     function initSignaturePad() {
       const canvas = document.getElementById('sig-canvas');
-      if (!canvas) return;
+      if (!canvas || sigPadInitialized) return;
+      sigPadInitialized = true;
       sigCtx = canvas.getContext('2d');
+      if (!sigCtx) return;
       sigCtx.lineWidth = 2.6;
       sigCtx.lineCap = 'round';
       sigCtx.lineJoin = 'round';
@@ -3247,16 +4049,15 @@
 
       const getPos = (e) => {
         const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const pt = e.touches && e.touches[0] ? e.touches[0] : e;
         return {
-          x: (clientX - rect.left) * (canvas.width / rect.width),
-          y: (clientY - rect.top) * (canvas.height / rect.height)
+          x: (pt.clientX - rect.left) * (canvas.width / Math.max(1, rect.width)),
+          y: (pt.clientY - rect.top) * (canvas.height / Math.max(1, rect.height))
         };
       };
 
       const start = (e) => {
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
         sigDrawing = true;
         sigDirty = true;
         const p = getPos(e);
@@ -3265,19 +4066,19 @@
       };
       const move = (e) => {
         if (!sigDrawing) return;
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
         const p = getPos(e);
         sigCtx.lineTo(p.x, p.y);
         sigCtx.stroke();
       };
       const end = () => { sigDrawing = false; };
 
-      canvas.onmousedown = start;
-      canvas.onmousemove = move;
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
       window.addEventListener('mouseup', end);
-      canvas.ontouchstart = start;
-      canvas.ontouchmove = move;
-      canvas.ontouchend = end;
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
     }
 
     function clearSignaturePad() {
@@ -3287,8 +4088,11 @@
       }
       sigDirty = false;
       state.profile.signatureDataUrl = '';
-      document.getElementById('sig-preview-row').classList.add('hidden');
-      document.getElementById('sig-preview-row').classList.remove('flex');
+      const prevRow = document.getElementById('sig-preview-row');
+      if (prevRow) {
+        prevRow.classList.add('hidden');
+        prevRow.classList.remove('flex');
+      }
       showToast('تم مسح التوقيع.');
     }
 
@@ -3305,9 +4109,12 @@
         state.profile.signatureDataUrl = dataUrl;
         sigDirty = false;
         const row = document.getElementById('sig-preview-row');
-        document.getElementById('sig-saved-preview').src = dataUrl;
-        row.classList.remove('hidden');
-        row.classList.add('flex');
+        const imgEl = document.getElementById('sig-saved-preview');
+        if (imgEl) imgEl.src = dataUrl;
+        if (row) {
+          row.classList.remove('hidden');
+          row.classList.add('flex');
+        }
         showToast('تم رفع صورة التوقيع بنجاح.');
       } catch (e) {
         showToast('تعذر تحميل صورة التوقيع.', 'error');
@@ -3326,6 +4133,7 @@
           r.onerror = rej;
           r.readAsDataURL(file);
         });
+        cancelPendingAutoSave();
         state.profile.customLogoDataUrl = dataUrl;
         await dbSet('profile', state.profile);
         renderHeroLogoAndHeader();
@@ -3340,6 +4148,7 @@
     }
 
     async function resetCustomLogo() {
+      cancelPendingAutoSave();
       state.profile.customLogoDataUrl = '';
       await dbSet('profile', state.profile);
       renderHeroLogoAndHeader();
@@ -3349,44 +4158,59 @@
     }
 
     function openProfileModal() {
-      document.getElementById('prof-teacher-name').value = state.profile.teacherName === 'اسم المعلم المنفذ' ? '' : state.profile.teacherName;
-      document.getElementById('prof-subject').value = state.profile.subject === 'التخصص / المادة' ? '' : state.profile.subject;
-      document.getElementById('prof-grade').value = state.profile.grade === 'الصف / الفصل' ? '' : state.profile.grade;
-      document.getElementById('prof-year').value = state.profile.academicYear || '1447 / 1448 هـ';
-      document.getElementById('prof-principal').value = state.profile.principalName || 'أ/ بندر بن هشام المسند';
+      const tn = document.getElementById('prof-teacher-name');
+      const sb = document.getElementById('prof-subject');
+      const gr = document.getElementById('prof-grade');
+      const yr = document.getElementById('prof-year');
+      const pr = document.getElementById('prof-principal');
+
+      if (tn) tn.value = state.profile.teacherName === 'اسم المعلم المنفذ' ? '' : (state.profile.teacherName || '');
+      if (sb) sb.value = state.profile.subject === 'التخصص / المادة' ? '' : (state.profile.subject || '');
+      if (gr) gr.value = state.profile.grade === 'الصف / الفصل' ? '' : (state.profile.grade || '');
+      if (yr) yr.value = state.profile.academicYear || '1447 / 1448 هـ';
+      if (pr) pr.value = state.profile.principalName || 'أ/ بندر بن هشام المسند';
 
       const canvas = document.getElementById('sig-canvas');
       if (canvas && sigCtx) sigCtx.clearRect(0, 0, canvas.width, canvas.height);
       sigDirty = false;
 
       const prevRow = document.getElementById('sig-preview-row');
-      if (state.profile.signatureDataUrl) {
-        document.getElementById('sig-saved-preview').src = state.profile.signatureDataUrl;
-        prevRow.classList.remove('hidden');
-        prevRow.classList.add('flex');
-      } else {
-        prevRow.classList.add('hidden');
-        prevRow.classList.remove('flex');
+      const imgEl = document.getElementById('sig-saved-preview');
+      if (prevRow && imgEl) {
+        if (state.profile.signatureDataUrl) {
+          imgEl.src = state.profile.signatureDataUrl;
+          prevRow.classList.remove('hidden');
+          prevRow.classList.add('flex');
+        } else {
+          prevRow.classList.add('hidden');
+          prevRow.classList.remove('flex');
+        }
       }
 
       const modal = document.getElementById('profile-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (window.lucide) lucide.createIcons();
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+      requestPersistentStorageAndStats();
+      safeCreateIcons();
     }
 
     function closeProfileModal() {
       const modal = document.getElementById('profile-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
     }
 
     async function saveProfileModalData() {
-      state.profile.teacherName = document.getElementById('prof-teacher-name').value.trim() || 'اسم المعلم المنفذ';
-      state.profile.subject = document.getElementById('prof-subject').value.trim() || 'التخصص / المادة';
-      state.profile.grade = document.getElementById('prof-grade').value.trim() || 'الصف / الفصل';
-      state.profile.academicYear = document.getElementById('prof-year').value.trim() || '1447 / 1448 هـ';
-      state.profile.principalName = document.getElementById('prof-principal').value.trim() || 'أ/ بندر بن هشام المسند';
+      cancelPendingAutoSave();
+      state.profile.teacherName = (document.getElementById('prof-teacher-name')?.value || '').trim() || 'اسم المعلم المنفذ';
+      state.profile.subject = (document.getElementById('prof-subject')?.value || '').trim() || 'التخصص / المادة';
+      state.profile.grade = (document.getElementById('prof-grade')?.value || '').trim() || 'الصف / الفصل';
+      state.profile.academicYear = (document.getElementById('prof-year')?.value || '').trim() || '1447 / 1448 هـ';
+      state.profile.principalName = (document.getElementById('prof-principal')?.value || '').trim() || 'أ/ بندر بن هشام المسند';
 
       if (sigDirty) {
         const canvas = document.getElementById('sig-canvas');
@@ -3405,7 +4229,7 @@
       captureActiveFormToDraft(true);
       const payload = {
         app: 'kaab-eval-platform',
-        version: '3.0',
+        version: '3.1',
         exportedAt: new Date().toISOString(),
         profile: state.profile,
         selfEval: state.selfEval,
@@ -3420,8 +4244,14 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('تم تنزيل النسخة الاحتياطية الكاملة (JSON) بنجاح.');
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+
+      state.meta.unsavedArchiveOps = 0;
+      state.meta.lastBackupAt = new Date().toLocaleString('ar-SA');
+      await dbSet('meta', state.meta);
+      updateBackupReminderUI();
+      renderStorageHealthUI();
+      showToast(`تم تنزيل النسخة الاحتياطية الكاملة (${state.archive.length} تقريرًا) بنجاح.`);
     }
 
     function importFullBackupJSON(event) {
@@ -3430,19 +4260,56 @@
       const reader = new FileReader();
       reader.onload = async (e) => {
         try {
+          cancelPendingAutoSave();
           const data = JSON.parse(String(e.target.result || '{}'));
-          if (data.profile) state.profile = { ...state.profile, ...data.profile };
-          if (data.selfEval) state.selfEval = { ...state.selfEval, ...data.selfEval };
-          if (data.drafts) state.drafts = data.drafts;
-          if (Array.isArray(data.archive)) state.archive = data.archive;
-          await persistAllState();
+          if (data.profile && typeof data.profile === 'object') {
+            state.profile = { ...state.profile, ...data.profile };
+          }
+          if (data.selfEval && typeof data.selfEval === 'object') {
+            state.selfEval = {
+              ...state.selfEval,
+              ...data.selfEval,
+              scores: (data.selfEval.scores && typeof data.selfEval.scores === 'object') ? data.selfEval.scores : state.selfEval.scores
+            };
+          }
+          if (data.drafts && typeof data.drafts === 'object' && !Array.isArray(data.drafts)) {
+            state.drafts = data.drafts;
+          }
+          if (Array.isArray(data.archive)) {
+            state.archive = data.archive
+              .filter(it => it && typeof it === 'object')
+              .map(it => ({
+                ...it,
+                uid: sanitizeUid(it.uid || ('imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+                savedAtTs: Number(it.savedAtTs) || Date.now(),
+                snapshot: it.snapshot && typeof it.snapshot === 'object' ? {
+                  ...it.snapshot,
+                  impact: normalizeImpactData(it.snapshot.impact),
+                  evidence: normalizeEvidenceArray(it.snapshot.evidence)
+                } : {
+                  bodyHTML: '',
+                  impact: getDefaultImpactData(),
+                  evidence: getDefaultEvidenceData(),
+                  docDate: getTodayHijriFormatted()
+                }
+              }));
+          }
+          state.meta.unsavedArchiveOps = 0;
+          state.meta.lastBackupAt = new Date().toLocaleString('ar-SA');
+          const ok = await persistAllState();
           renderHeroLogoAndHeader();
           renderCriteriaAndReadiness();
           renderFormsList();
           renderSelfEvalSection();
           openFormWorkspace(state.activeFormId);
+          updateBackupReminderUI();
+          requestPersistentStorageAndStats();
           closeProfileModal();
-          showToast('تمت استعادة النسخة الاحتياطية بالكامل بنجاح!');
+          if (ok) {
+            showToast(`تمت استعادة النسخة الاحتياطية بالكامل (${state.archive.length} تقريرًا) بنجاح!`);
+          } else {
+            showToast('تمت قراءة النسخة الاحتياطية، لكن سعة المتصفح ممتلئة جزئيًا.', 'warn');
+          }
         } catch (err) {
           showToast('ملف النسخة الاحتياطية غير صالح.', 'error');
         }
@@ -3456,6 +4323,7 @@
        ========================================================================= */
 
     function switchMainTab(tabName) {
+      captureActiveFormToDraft(true);
       ['criteria', 'forms', 'self'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
@@ -3470,37 +4338,71 @@
       });
       if (tabName === 'criteria') renderCriteriaAndReadiness();
       if (tabName === 'self') renderSelfEvalSection();
-      if (window.lucide) lucide.createIcons();
+      safeCreateIcons();
     }
 
     async function bootstrapPlatform() {
-      await openAppDB();
-      const [savedProfile, savedSelf, savedDrafts, savedArchive] = await Promise.all([
-        dbGet('profile'),
-        dbGet('selfEval'),
-        dbGet('drafts'),
-        dbGet('archive')
-      ]);
+      if (platformBooted) return;
+      platformBooted = true;
 
-      if (savedProfile) state.profile = { ...state.profile, ...savedProfile };
-      if (savedSelf) state.selfEval = { ...state.selfEval, ...savedSelf };
-      if (savedDrafts) state.drafts = savedDrafts;
-      if (Array.isArray(savedArchive)) state.archive = savedArchive;
+      try {
+        await openAppDB();
+        const [savedProfile, savedSelf, savedDrafts, savedMeta, archiveRecords] = await Promise.all([
+          dbGet('profile'),
+          dbGet('selfEval'),
+          dbGet('drafts'),
+          dbGet('meta'),
+          dbGetAllArchiveItems()
+        ]);
 
-      initSignaturePad();
-      renderHeroLogoAndHeader();
-      renderCriteriaAndReadiness();
-      renderFormCategories();
-      renderFormsList();
-      openFormWorkspace(state.activeFormId);
-      renderSelfEvalSection();
+        if (savedProfile && typeof savedProfile === 'object') state.profile = { ...state.profile, ...savedProfile };
+        if (savedSelf && typeof savedSelf === 'object') {
+          state.selfEval = {
+            ...state.selfEval,
+            ...savedSelf,
+            scores: (savedSelf.scores && typeof savedSelf.scores === 'object') ? savedSelf.scores : state.selfEval.scores
+          };
+        }
+        if (savedDrafts && typeof savedDrafts === 'object' && !Array.isArray(savedDrafts)) state.drafts = savedDrafts;
+        if (savedMeta && typeof savedMeta === 'object') state.meta = { ...state.meta, ...savedMeta };
+        if (Array.isArray(archiveRecords)) state.archive = archiveRecords;
 
-      if (window.lucide) lucide.createIcons();
+        // ترحيل تلقائي آمن من الأرشيف القديم (kv_store) وفحص أي تقارير من نسخ سابقة
+        await scanAndRecoverLegacyData(false);
+      } catch (err) {
+        console.error('Storage bootstrap fallback:', err);
+      }
+
+      try {
+        initSignaturePad();
+        detectInAppBrowserAndWarn();
+        renderHeroLogoAndHeader();
+        renderCriteriaAndReadiness();
+        renderFormCategories();
+        renderFormsList();
+        openFormWorkspace(state.activeFormId);
+        renderSelfEvalSection();
+        updateBackupReminderUI();
+        requestPersistentStorageAndStats();
+      } catch (err) {
+        console.error('UI bootstrap error:', err);
+        showToast('حدث خطأ أثناء تهيئة الواجهة — حاول تحديث الصفحة.', 'error');
+      } finally {
+        safeCreateIcons();
+      }
     }
 
-    window.onload = function () {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        captureActiveFormToDraft(true);
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootstrapPlatform);
+    } else {
       bootstrapPlatform();
-    };
+    }
   </script>
 </body>
 </html>
