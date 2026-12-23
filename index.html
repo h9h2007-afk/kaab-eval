@@ -818,8 +818,8 @@
     const DB_NAME = 'kaab_eval_platform_db_v3';
     const DB_VERSION = 2;
 
-    // اختياري للمشرف: ضع رابط Google Apps Script (/exec) هنا ليتفعّل الربط السحابي تلقائيًا لجميع المعلمين
-    const DEFAULT_CLOUD_SCRIPT_URL = '';
+    // رابط الخادم السحابي المعتمد لمدرسة كعب بن عمرو الثانوية (يتفعّل تلقائيًا لجميع المعلمين)
+    const DEFAULT_CLOUD_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx7Q0dWWsi7oCsfcrkYcDKpeD6gfAxRxQqd-IXnnwDTEV61YVxcGlnbc7vpo6p9p3Q_oQ/exec';
 
     const state = {
       activeTab: 'forms',
@@ -2231,7 +2231,7 @@
       document.getElementById('saved-sig-status').textContent = state.profile.signature ? 'يوجد توقيع إلكتروني محفوظ حاليًا.' : '';
 
       document.getElementById('cloud-teacher-key').value = state.cloud.teacherKey || '';
-      document.getElementById('cloud-script-url').value = state.cloud.scriptUrl || '';
+      document.getElementById('cloud-script-url').value = state.cloud.scriptUrl || DEFAULT_CLOUD_SCRIPT_URL || '';
       updateCloudUIStatus();
 
       document.getElementById('profile-modal').classList.remove('hidden');
@@ -2343,9 +2343,9 @@
 
     async function saveCloudConfig() {
       const key = document.getElementById('cloud-teacher-key').value.trim();
-      const url = normalizeCloudUrl(document.getElementById('cloud-script-url').value);
+      const url = normalizeCloudUrl(document.getElementById('cloud-script-url').value || DEFAULT_CLOUD_SCRIPT_URL);
       if (!key || !url) {
-        showToast('يرجى إدخال رمز المعلم ورابط Apps Script معًا لتفعيل الربط.', 'warn');
+        showToast('يرجى إدخال رمز المعلم أو رقم الجوال لتفعيل الربط السحابي.', 'warn');
         return;
       }
       if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
@@ -2359,7 +2359,8 @@
       showToast('جاري التحقق من الاتصال وتفعيل الربط السحابي...');
       const ok = await testCloudConnection(true);
       if (ok) {
-        showToast('تم تفعيل الربط السحابي بنجاح! ستُحفظ تقاريرك الآن تلقائيًا في السحابة.');
+        await syncPullFromCloud(true);
+        showToast('تم تفعيل الربط السحابي بنجاح! ستُحفظ تقاريرك الآن تلقائيًا في سحابة المدرسة.');
       }
     }
 
