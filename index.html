@@ -96,24 +96,24 @@
       line-height: 1.55;
     }
     .moe-logo-svg {
-      width: 132px;
+      width: 146px;
       height: 54px;
       display: block;
       overflow: visible;
     }
     .moe-logo-title-ar {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 900;
-      color: #13465b;
-      margin-top: 2px;
+      color: #248b87;
+      margin-top: 1px;
       line-height: 1.2;
       white-space: nowrap;
     }
     .moe-logo-title-en {
-      font-size: 9px;
+      font-size: 9.5px;
       font-weight: 700;
-      color: #268b8c;
-      letter-spacing: 0.2px;
+      color: #2b987c;
+      letter-spacing: 0.3px;
       line-height: 1.2;
       white-space: nowrap;
     }
@@ -674,9 +674,21 @@
 
         <!-- تبويب الربط السحابي -->
         <div id="pm-panel-cloud" class="hidden space-y-3 text-xs">
-          <div class="bg-teal-50 border border-teal-200 rounded-2xl p-3.5 text-moe-dark space-y-1">
-            <div class="font-extrabold text-sm">المزامنة السحابية المجانية (Google Drive عبر Apps Script)</div>
+          <div class="bg-teal-50 border border-teal-200 rounded-2xl p-3.5 text-moe-dark space-y-1.5">
+            <div class="font-extrabold text-sm flex items-center gap-1.5">
+              <i data-lucide="cloud" class="w-4 h-4 text-moe-teal"></i>
+              <span>المزامنة السحابية المجانية (Google Drive عبر Apps Script)</span>
+            </div>
             <p class="font-semibold leading-relaxed">احفظ تقاريرك سحابيًا برقم جوالك أو رمزك الخاص لتتمكن من فتحها من أي جوال أو كمبيوتر دون أن تضيع أبدًا حتى لو مسحت المتصفح.</p>
+            <details class="pt-1 text-[11px] text-slate-700">
+              <summary class="cursor-pointer font-extrabold text-moe-teal">خطوات تفعيل رابط المدرسة (مرة واحدة فقط خلال دقيقتين)</summary>
+              <ol class="list-decimal pr-5 mt-1.5 space-y-1 font-semibold">
+                <li>افتح <strong>script.google.com</strong> بحساب المدرسة وأنشئ مشروعًا جديدًا والصق فيه كود ملف <strong>Code.gs</strong>.</li>
+                <li>اضغط <strong>Deploy ← New deployment ← Web app</strong>.</li>
+                <li>اضبط <strong>Execute as</strong> على <strong>Me</strong> و<strong>Who has access</strong> على <strong>Anyone</strong> ثم اضغط <strong>Deploy</strong>.</li>
+                <li>انسخ رابط التطبيق المنتهي بـ <strong>/exec</strong> والصقه في الحقل بالأسفل، ثم اضغط <strong>«حفظ وتفعيل الربط»</strong>.</li>
+              </ol>
+            </details>
           </div>
 
           <div>
@@ -699,6 +711,10 @@
             <button type="button" onclick="syncPushToCloud(false)" class="bg-moe-green hover:bg-emerald-600 text-white py-2.5 rounded-xl font-extrabold">رفع ومزامنة الآن (إلى السحابة)</button>
             <button type="button" onclick="syncPullFromCloud(false)" class="bg-moe-teal hover:bg-teal-700 text-white py-2.5 rounded-xl font-extrabold">استرجاع تقاريري من السحابة</button>
           </div>
+
+          <button type="button" onclick="copyCloudShareLink()" class="w-full bg-teal-50 hover:bg-teal-100 border border-teal-300 text-moe-dark py-2 rounded-xl font-extrabold transition">
+            نسخ رابط المنصة المربوط سحابيًا لمشاركته مع معلمي المدرسة
+          </button>
         </div>
 
         <!-- تبويب النسخ الاحتياطي -->
@@ -802,6 +818,9 @@
     const DB_NAME = 'kaab_eval_platform_db_v3';
     const DB_VERSION = 2;
 
+    // اختياري للمشرف: ضع رابط Google Apps Script (/exec) هنا ليتفعّل الربط السحابي تلقائيًا لجميع المعلمين
+    const DEFAULT_CLOUD_SCRIPT_URL = '';
+
     const state = {
       activeTab: 'forms',
       activeCategory: 'الكل',
@@ -820,7 +839,7 @@
       },
       cloud: {
         teacherKey: '',
-        scriptUrl: '',
+        scriptUrl: DEFAULT_CLOUD_SCRIPT_URL,
         lastSyncedAt: ''
       },
       selfEval: {
@@ -1108,15 +1127,38 @@
       if (state.profile.customLogo) {
         return `<img src="${state.profile.customLogo}" alt="شعار" style="max-height:58px;max-width:140px;object-fit:contain;display:block;margin:0 auto;" />`;
       }
+      // شعار وزارة التعليم الرسمي الجديد (34 نقطة على هيئة الكتاب المفتوح بتدرج التركواز إلى الأخضر)
       const dots = [
-        [24,26,3.2,'#258A8A'],[34,20,3.5,'#268E88'],[46,16,3.8,'#279285'],[58,14,4.0,'#299681'],[70,15,3.8,'#2B9A7C'],[82,19,3.5,'#2E9E76'],[94,25,3.2,'#31A270'],[106,30,3.0,'#35A669'],
-        [20,36,2.8,'#258A8A'],[30,31,3.2,'#268E88'],[42,27,3.5,'#289384'],[54,25,3.7,'#2A9780'],[66,26,3.6,'#2C9B7A'],[78,29,3.3,'#2F9F74'],[90,34,3.0,'#33A46D'],[102,39,2.8,'#38A964'],
-        [36,40,2.8,'#279186'],[48,37,3.2,'#299681'],[60,36,3.4,'#2C9B7A'],[72,38,3.2,'#2FA073'],[84,42,2.8,'#34A56B'],
-        [52,46,2.6,'#2B997D'],[64,46,2.8,'#2E9E76'],[76,48,2.5,'#35A669']
+        // العمود 1 (أقصى اليسار)
+        [14,12,4.6,'#238789'],[14,24,4.2,'#238789'],[14,35,3.7,'#238789'],
+        // العمود 2
+        [25,14,4.4,'#258B87'],[25,26,3.9,'#258B87'],[25,37,3.4,'#258B87'],
+        // العمود 3
+        [36,17,4.1,'#279084'],[36,29,3.6,'#279084'],[36,40,3.1,'#279084'],
+        // العمود 4
+        [47,21,3.7,'#299480'],[47,33,3.2,'#299480'],[47,45,2.3,'#299480'],
+        // العمود 5
+        [57,26,3.1,'#2B987C'],[57,38,2.8,'#2B987C'],
+        // العمود 6
+        [67,32,2.6,'#2D9B77'],[67,44,2.4,'#2D9B77'],
+        // العمود 7 (المنتصف)
+        [78,37,2.4,'#2F9E73'],[78,51,2.2,'#2F9E73'],
+        // العمود 8
+        [89,32,2.6,'#30A070'],[89,44,2.4,'#30A070'],
+        // العمود 9
+        [99,26,3.1,'#32A26C'],[99,38,2.8,'#32A26C'],
+        // العمود 10
+        [110,21,3.7,'#34A468'],[110,33,3.2,'#34A468'],[110,45,2.3,'#34A468'],
+        // العمود 11
+        [121,17,4.1,'#35A665'],[121,29,3.6,'#35A665'],[121,40,3.1,'#35A665'],
+        // العمود 12
+        [132,14,4.4,'#37A862'],[132,26,3.9,'#37A862'],[132,37,3.4,'#37A862'],
+        // العمود 13 (أقصى اليمين)
+        [142,12,4.6,'#39AA5F'],[142,24,4.2,'#39AA5F'],[142,35,3.7,'#39AA5F']
       ];
       const circles = dots.map(([cx,cy,r,fill]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" />`).join('');
       return `
-        <svg class="moe-logo-svg" viewBox="0 0 128 54" xmlns="http://www.w3.org/2000/svg" aria-label="شعار وزارة التعليم">
+        <svg class="moe-logo-svg" viewBox="0 0 156 58" xmlns="http://www.w3.org/2000/svg" aria-label="شعار وزارة التعليم">
           ${circles}
         </svg>
         <div class="moe-logo-title-ar">وزارة التعليم</div>
@@ -2251,42 +2293,97 @@
     }
 
     /* الربط السحابي عبر Google Apps Script */
+    function normalizeCloudUrl(url) {
+      return String(url || '').trim();
+    }
+
     function updateCloudUIStatus() {
+      const btn = document.getElementById('header-cloud-btn');
       const label = document.getElementById('header-cloud-label');
       const box = document.getElementById('cloud-sync-status-box');
-      const connected = !!(state.cloud.teacherKey && state.cloud.scriptUrl);
-      if (label) label.textContent = connected ? 'السحابة: متصلة' : 'السحابة: غير مربوطة';
+      const hasUrl = !!normalizeCloudUrl(state.cloud.scriptUrl);
+      const hasKey = !!String(state.cloud.teacherKey || '').trim();
+      const connected = hasUrl && hasKey;
+
+      if (label) {
+        label.textContent = connected
+          ? 'السحابة: مفعّلة ✓'
+          : (hasUrl ? 'السحابة: أدخل رقمك' : 'السحابة: غير مفعّلة');
+      }
+      if (btn) {
+        btn.className = connected
+          ? 'flex items-center gap-1.5 bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-300/60 px-3 py-2 rounded-xl text-xs font-extrabold transition'
+          : 'flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-300/50 px-3 py-2 rounded-xl text-xs font-bold transition';
+      }
       if (box) {
-        box.textContent = connected
-          ? `الحالة: الربط السحابي مُفعّل لرمز المعلم (${state.cloud.teacherKey})${state.cloud.lastSyncedAt ? ' — آخر مزامنة: ' + new Date(state.cloud.lastSyncedAt).toLocaleString('ar-SA') : ''}`
-          : 'الحالة: غير مربوطة بعد. أدخل رمز المعلم ورابط Apps Script ثم اضغط حفظ.';
+        if (connected) {
+          box.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 font-bold text-emerald-800';
+          box.textContent = `الحالة: الربط السحابي مفعّل لرمز المعلم (${state.cloud.teacherKey})${state.cloud.lastSyncedAt ? ' — آخر مزامنة: ' + new Date(state.cloud.lastSyncedAt).toLocaleString('ar-SA') : ''}`;
+        } else if (hasUrl) {
+          box.className = 'bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-bold text-amber-900';
+          box.textContent = 'الحالة: رابط خادم المدرسة جاهز؛ أدخل رقم جوالك أو رمزك ثم اضغط «حفظ وتفعيل الربط».';
+        } else {
+          box.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold text-slate-600';
+          box.textContent = 'الحالة: غير مفعّلة بعد. أدخل رمز المعلم ورابط Apps Script (/exec) ثم اضغط «حفظ وتفعيل الربط».';
+        }
+      }
+    }
+
+    async function parseCloudJsonResponse(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        if (/accounts\.google\.com|ServiceLogin/i.test(text)) {
+          throw new Error('صلاحية النشر في Apps Script ليست Anyone. يرجى تعديل Who has access إلى Anyone.');
+        }
+        throw new Error('استجابة غير متوقعة من خادم السحابة. تأكد من صحة رابط (/exec).');
       }
     }
 
     async function saveCloudConfig() {
-      state.cloud.teacherKey = document.getElementById('cloud-teacher-key').value.trim();
-      state.cloud.scriptUrl = document.getElementById('cloud-script-url').value.trim();
+      const key = document.getElementById('cloud-teacher-key').value.trim();
+      const url = normalizeCloudUrl(document.getElementById('cloud-script-url').value);
+      if (!key || !url) {
+        showToast('يرجى إدخال رمز المعلم ورابط Apps Script معًا لتفعيل الربط.', 'warn');
+        return;
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+        showToast('تأكد من أن الرابط يبدأ بـ https://script.google.com/macros/s/ وينتهي بـ /exec', 'warn');
+        return;
+      }
+      state.cloud.teacherKey = key;
+      state.cloud.scriptUrl = url;
       await dbSet('cloud', state.cloud);
       updateCloudUIStatus();
-      showToast('تم حفظ إعدادات الربط السحابي بنجاح.');
+      showToast('جاري التحقق من الاتصال وتفعيل الربط السحابي...');
+      const ok = await testCloudConnection(true);
+      if (ok) {
+        showToast('تم تفعيل الربط السحابي بنجاح! ستُحفظ تقاريرك الآن تلقائيًا في السحابة.');
+      }
     }
 
-    async function testCloudConnection() {
-      const url = document.getElementById('cloud-script-url').value.trim() || state.cloud.scriptUrl;
-      if (!url) { showToast('يرجى إدخال رابط Apps Script أولاً.', 'warn'); return; }
+    async function testCloudConnection(silentSuccess = false) {
+      const url = normalizeCloudUrl(document.getElementById('cloud-script-url')?.value || state.cloud.scriptUrl);
+      if (!url) { showToast('يرجى إدخال رابط Apps Script أولاً.', 'warn'); return false; }
       try {
-        const res = await fetch(`${url}?action=ping`);
-        const json = await res.json();
-        if (json && json.ok) showToast(json.message || 'الاتصال بالخادم السحابي ناجح!');
-        else showToast('الخادم رد برسالة خطأ: ' + (json.error || ''), 'error');
+        const res = await fetch(`${url}?action=ping`, { method: 'GET', redirect: 'follow' });
+        const json = await parseCloudJsonResponse(res);
+        if (json && json.ok) {
+          if (!silentSuccess) showToast(json.message || 'الاتصال بالخادم السحابي ناجح!');
+          return true;
+        }
+        showToast('الخادم رد برسالة خطأ: ' + (json.error || ''), 'error');
+        return false;
       } catch (e) {
-        showToast('تعذر الاتصال بالرابط. تأكد من نشر التطبيق بصلاحية Anyone.', 'error');
+        showToast(e.message || 'تعذر الاتصال بالرابط. تأكد من نشر التطبيق بصلاحية Anyone.', 'error');
+        return false;
       }
     }
 
     async function syncPushToCloud(silent = false) {
-      const key = document.getElementById('cloud-teacher-key')?.value.trim() || state.cloud.teacherKey;
-      const url = document.getElementById('cloud-script-url')?.value.trim() || state.cloud.scriptUrl;
+      const key = (document.getElementById('cloud-teacher-key')?.value || state.cloud.teacherKey || '').trim();
+      const url = normalizeCloudUrl(document.getElementById('cloud-script-url')?.value || state.cloud.scriptUrl);
       if (!key || !url) {
         if (!silent) showToast('أدخل رمز المعلم ورابط السحابة أولاً.', 'warn');
         return;
@@ -2305,10 +2402,11 @@
         };
         const res = await fetch(url, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        const json = await res.json();
+        const json = await parseCloudJsonResponse(res);
         if (json && json.ok) {
           state.cloud.lastSyncedAt = json.savedAt || new Date().toISOString();
           await dbSet('cloud', state.cloud);
@@ -2318,20 +2416,20 @@
           showToast('تعذر الرفع السحابي: ' + (json.error || ''), 'error');
         }
       } catch (e) {
-        if (!silent) showToast('فشل الاتصال بالخادم السحابي أثناء الرفع.', 'error');
+        if (!silent) showToast(e.message || 'فشل الاتصال بالخادم السحابي أثناء الرفع.', 'error');
       }
     }
 
     async function syncPullFromCloud(silent = false) {
-      const key = document.getElementById('cloud-teacher-key')?.value.trim() || state.cloud.teacherKey;
-      const url = document.getElementById('cloud-script-url')?.value.trim() || state.cloud.scriptUrl;
+      const key = (document.getElementById('cloud-teacher-key')?.value || state.cloud.teacherKey || '').trim();
+      const url = normalizeCloudUrl(document.getElementById('cloud-script-url')?.value || state.cloud.scriptUrl);
       if (!key || !url) {
         if (!silent) showToast('أدخل رمز المعلم ورابط السحابة أولاً.', 'warn');
         return;
       }
       try {
-        const res = await fetch(`${url}?action=load&key=${encodeURIComponent(key)}`);
-        const json = await res.json();
+        const res = await fetch(`${url}?action=load&key=${encodeURIComponent(key)}`, { method: 'GET', redirect: 'follow' });
+        const json = await parseCloudJsonResponse(res);
         if (!json || !json.ok) {
           if (!silent) showToast('تعذر الاسترجاع: ' + (json?.error || ''), 'error');
           return;
@@ -2358,8 +2456,19 @@
         openFormWorkspace(state.activeFormId);
         if (!silent) showToast(`تم استرجاع بياناتك وأرشيفك (${state.archive.length} تقرير) من السحابة بنجاح!`);
       } catch (e) {
-        if (!silent) showToast('فشل الاتصال بالسحابة أثناء الاسترجاع.', 'error');
+        if (!silent) showToast(e.message || 'فشل الاتصال بالسحابة أثناء الاسترجاع.', 'error');
       }
+    }
+
+    function copyCloudShareLink() {
+      const url = normalizeCloudUrl(document.getElementById('cloud-script-url')?.value || state.cloud.scriptUrl);
+      if (!url) {
+        showToast('أدخل رابط Apps Script (/exec) أولاً ثم انسخ رابط المشاركة.', 'warn');
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?cloud=${encodeURIComponent(url)}`;
+      copyTextFallback(shareUrl);
+      showToast('تم نسخ رابط المنصة المربوط سحابيًا؛ أرسله للمعلمين ليتفعّل الرابط لديهم تلقائيًا!');
     }
 
     /* النسخ الاحتياطي JSON */
@@ -2616,6 +2725,17 @@
 
         if (savedProfile) state.profile = { ...state.profile, ...savedProfile };
         if (savedCloud) state.cloud = { ...state.cloud, ...savedCloud };
+        if (!state.cloud.scriptUrl && DEFAULT_CLOUD_SCRIPT_URL) {
+          state.cloud.scriptUrl = DEFAULT_CLOUD_SCRIPT_URL;
+        }
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const cloudParam = normalizeCloudUrl(params.get('cloud') || params.get('script'));
+          if (cloudParam && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(cloudParam)) {
+            state.cloud.scriptUrl = cloudParam;
+            await dbSet('cloud', state.cloud);
+          }
+        } catch (e) {}
         if (savedSelf) state.selfEval = { ...state.selfEval, ...savedSelf };
         if (savedDrafts) state.drafts = savedDrafts;
         if (Array.isArray(savedArchive)) state.archive = savedArchive;
